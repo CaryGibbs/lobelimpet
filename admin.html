@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261128a"></script>
+  <script src="dev-flag.js?v=20261128g"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128g">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128g">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128g">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128g">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128a">
-  <script src="icons.js?v=20261128a"></script>
+  <link rel="stylesheet" href="theme.css?v=20261128g">
+  <script src="icons.js?v=20261128g"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -614,6 +614,21 @@
   .lib-status.ok { color: var(--color-success, #0d8a7c); }
   .lib-status.wait { color: var(--color-warning, #b7791f); }
   .lib-status.bad { color: var(--color-danger); }
+  .lib-status.assigned { color: var(--color-primary); }
+  /* My packs: in use or not, at a glance */
+  .use-bar { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .use-chip { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 14px; font: inherit; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+  .use-chip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .use-pill { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .use-pill.yes { background: color-mix(in srgb, var(--color-success, #0d8a7c) 15%, transparent); color: var(--color-success, #0d8a7c); }
+  .use-pill.yes::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .use-pill.no { background: var(--color-surface-2); color: var(--color-text-muted); }
+  .item-card.in-use { border-left: 5px solid var(--color-success, #0d8a7c); }
+  .item-card.in-use .item-card-emoji, .item-card.not-used .item-card-emoji { margin-top: 26px; }
+  .item-card.not-used { opacity: 0.72; }
+  .item-card.not-used:hover { opacity: 1; }
+  .item-card[hidden] { display: none; }
+  .lib-status.unassigned { font-weight: 500; }
   .lib-search { width: 100%; padding: 9px 12px; border-radius: var(--radius-button); margin-bottom: 10px; font-size: 0.9rem; }
   .lib-modal-body { font-size: 0.9rem; line-height: 1.5; color: var(--color-text); }
   .lib-modal-body ul { margin: 8px 0 0 18px; color: var(--color-text-muted); font-size: 0.86rem; }
@@ -719,8 +734,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261128a">
-  <link rel="stylesheet" href="stats.css?v=20261128a">
+  <link rel="stylesheet" href="ui.css?v=20261128g">
+  <link rel="stylesheet" href="stats.css?v=20261128g">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1182,6 +1197,8 @@
             <label class="pl-switch"><input type="radio" name="pay-mode" value="on"> On: parents and teachers can buy Plus</label>
           </div>
           <p class="ai-status" id="pay-mode-status" style="margin-top:6px;"></p>
+          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-students16"> Students aged 16 or over can buy Plus for themselves (students under 16 still ask a parent)</label>
+          <p class="lim-cost">Before switching this on: under-18s can cancel contracts more easily than adults, and Stripe has its own rules about selling to young people. Check both, and add a line to the Terms.</p>
           <p class="lim-cost">Turning payments off only stops new purchases: people who've paid keep Plus, renew as normal and can still manage their billing.</p>
         </div>
         <div class="ai-field" style="margin-top:14px;"><label>Price</label>
@@ -1242,7 +1259,10 @@
           <div class="lim-pair"><label>Tokens a day <input type="text" inputmode="numeric" id="lim-plus" data-tokens class="lim-input"></label>
             <label>Tokens a month <input type="text" inputmode="numeric" id="lim-plus-month" data-tokens class="lim-input"></label>
             <label>Plus price, £ a year <input type="number" id="lim-plus-price" min="0" step="1" class="lim-input"></label></div>
-          <p class="lim-cost" id="lim-plus-cost"></p></div>
+          <p class="lim-cost" id="lim-plus-cost"></p>
+          <div class="lim-pair" style="margin-top:8px;"><label>Tokens a month, whole family <input type="text" inputmode="numeric" id="lim-family-month" data-tokens class="lim-input"></label></div>
+          <p class="lim-cost">One shared pot for everyone on one Plus (the person who pays, their students and any co-parent), on top of each person's own amounts above. Stops a family with several students costing more than the Plus fee. 0 = no family limit. People with a personal monthly limit aren't held by it.</p>
+          <p class="lim-cost" id="lim-family-cost"></p></div>
         <div class="ai-settings-actions">
           <button class="btn btn-primary" id="btn-save-limits"><i data-icon="save"></i> Save limits</button>
           <span class="ai-status" id="limits-status"></span>
@@ -1711,44 +1731,44 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261128a';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261128a';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack } from './packs.js?v=20261128a';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261128a';
-import { syncFamilyPlus } from './family-plus.js?v=20261128a';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261128a';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261128a';
-import { openDeleteAccount } from './account.js?v=20261128a';
-import { openPasswordHelp } from './password-help.js?v=20261128a';
-import { addDocumentButton } from './doc-text.js?v=20261128a';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261128a';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261128a';
-import { mountMarksTool } from './marks-tool.js?v=20261128a';
-import { showPlusUpsell } from './plus.js?v=20261128a';
-import { offerGivePack } from './first-steps.js?v=20261128a';
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261128a';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261128a';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261128a';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261128a';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261128a';
+import { auth, db, storage } from './firebase-config.js?v=20261128g';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261128g';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261128g';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261128g';
+import { syncFamilyPlus } from './family-plus.js?v=20261128g';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261128g';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261128g';
+import { openDeleteAccount } from './account.js?v=20261128g';
+import { openPasswordHelp } from './password-help.js?v=20261128g';
+import { addDocumentButton } from './doc-text.js?v=20261128g';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261128g';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261128g';
+import { mountMarksTool } from './marks-tool.js?v=20261128g';
+import { showPlusUpsell } from './plus.js?v=20261128g';
+import { offerGivePack } from './first-steps.js?v=20261128g';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261128g';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261128g';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261128g';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261128g';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261128g';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams with AI') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261128a';
-import { mountShell } from './shell.js?v=20261128a';
-import { openInviteDialog, signupLink } from './invite.js?v=20261128a';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261128a';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261128a';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261128a';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261128a';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261128a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128a';
-import { freshenNames } from './fresh-names.js?v=20261128a';
-import { dueEntries } from './srs.js?v=20261128a';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261128a';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261128a';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261128g';
+import { mountShell } from './shell.js?v=20261128g';
+import { openInviteDialog, signupLink } from './invite.js?v=20261128g';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261128g';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261128g';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261128g';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261128g';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261128g';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128g';
+import { freshenNames } from './fresh-names.js?v=20261128g';
+import { dueEntries } from './srs.js?v=20261128g';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261128g';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261128g';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1764,9 +1784,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261128a';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261128a';
-import { inOrder } from './order.js?v=20261128a';
+import { saveEmailIndex } from './email-index.js?v=20261128g';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261128g';
+import { inOrder } from './order.js?v=20261128g';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -1795,8 +1815,30 @@ let currentQType    = 'mcq';
    admin.html?mine=parent or ?mine=teacher opens the same pack builder
    for a parent or teacher. They see and edit only packs they own
    (ownerUid), which start private. Writing questions by hand is free;
-   AI generation needs Plus (hasPlus: admins always count as Plus). */
-const MINE = (() => { const m = new URLSearchParams(location.search).get('mine'); return ['parent', 'teacher'].includes(m) ? m : null; })();
+   AI generation needs Plus (hasPlus: admins always count as Plus).
+   admin.html?mine=student: the same builder for a student's own packs
+   (studentMade, straight into their hub, up to OWN_PACK_LIMIT; their
+   parents and teachers can view them). No assigning, library sharing or
+   Give this pack; their flashcard pack (myPackId) stays in cards.html. */
+const MINE = (() => { const m = new URLSearchParams(location.search).get('mine'); return ['parent', 'teacher', 'student'].includes(m) ? m : null; })();
+const STUDENT = MINE === 'student';
+// A new pack of my own: private, and marked studentMade for students
+const myPackFields = () => ownPackFields(currentAdminUid, MINE);
+// Students: room for another pack of their own?
+async function roomForOwnPack() {
+  if (!STUDENT) return true;
+  const snap = await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))).catch(() => null);
+  let n = 0; snap?.forEach(d => { if (countsAsOwnPack({ id: d.id, ...d.data() }, mineProfile || {})) n++; });
+  if (n < OWN_PACK_LIMIT) return true;
+  showToast(`You can have up to ${OWN_PACK_LIMIT} packs of your own. Delete one you don't use to make another.`, 'error');
+  return false;
+}
+// After making a pack as a student: put it in my hub
+async function afterOwnPackMade(id) {
+  if (!STUDENT || !id) return;
+  const ch = await addOwnPackToStudent(currentAdminUid, id).catch(e => { console.warn('Could not add the pack to the hub', e.message); return null; });
+  if (ch && mineProfile) Object.assign(mineProfile, ch);
+}
 let canAI = true;
 let plusNow = true;     // Plus itself (copying a Lobe Limpet pack needs real Plus, not the free try)
 let iAmAdmin = false;   // an admin in My packs can also make a pack official
@@ -1817,14 +1859,20 @@ function startMine(user, profile) {
   document.title = 'Lobe Limpet — My packs';
   document.body.classList.add('mine-mode');
   if (!canAI) { document.body.classList.add('no-ai'); document.querySelectorAll(PLUS_BUTTONS).forEach(b => b.classList.add('needs-plus')); }
-  const back = MINE === 'teacher' ? 'teacher-dashboard.html#classes' : 'parent.html#students';
-  const backLabel = MINE === 'teacher' ? 'My classes' : 'My students';
+  const back = MINE === 'teacher' ? 'teacher-dashboard.html#classes' : STUDENT ? 'hub.html' : 'parent.html#students';
+  const backLabel = MINE === 'teacher' ? 'My classes' : STUDENT ? 'your hub' : 'My students';
   document.querySelector('#panel-groups .panel-title').textContent = 'My packs';
   document.querySelector('#panel-groups .panel-header [data-action="new-group"]').textContent = '＋ Make revision';
   document.querySelector('#panel-subjects .panel-header [data-action="new-subject"]').textContent = '＋ Add a subject';
-  document.querySelector('#panel-groups .panel-subtitle').innerHTML =
-    `Build revision for your own ${MINE === 'teacher' ? 'classes' : 'students'}. Packs are private: only you and the students you give them to can see them. Assign them in <a href="${back}">${backLabel}</a>.` +
+  document.querySelector('#panel-groups .panel-subtitle').innerHTML = STUDENT
+    ? `Make your own revision: subjects, topics, notes and quiz questions. Your packs go straight into <a href="hub.html">your hub</a>. They're private: only you can change them, and your parents and teachers can see them. (Your flashcard sets are in <a href="cards.html">My flashcards</a>.)` +
+      (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '')
+    : `Build revision for your own ${MINE === 'teacher' ? 'classes' : 'students'}. Packs are private: only you and the students you give them to can see them. Assign them in <a href="${back}">${backLabel}</a>.` +
     (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '');
+  if (STUDENT) {
+    const lib = document.querySelector('#library-browse .official-copy-sub');
+    if (lib) lib.textContent = 'Packs shared by parents and teachers, checked by Lobe Limpet before they appear. With Plus, make your own copy to revise from and change however you like.';
+  }
   mountShell(user, profile, { view: MINE, active: 'packs' });
   loadGroups();
   showPanel('groups');
@@ -1836,7 +1884,7 @@ function startMine(user, profile) {
 let currentAdminUid = null;
 let currentAdminName = '';
 if (MINE) requireAuth((user, profile) => {
-  if (!hasRole(profile, MINE)) { window.location.href = 'login.html'; return; }
+  if (!hasRole(profile, MINE)) { window.location.href = STUDENT ? 'hub.html' : 'login.html'; return; }
   startMine(user, profile);
 });
 else requireRole('admin', (user, profile) => {
@@ -2149,7 +2197,7 @@ document.getElementById('btn-test-ai').onclick = async () => {
 /* ── AI usage and limits ─────────────────────────────────────
    The Worker counts tokens per person per day in aiUsage/{uid}_{day}
    and enforces settings/aiLimits (see workers/ai-proxy.js). */
-const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, plusPriceYear: 36, freeMarksWeek: 15 };
+const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000, plusPriceYear: 36, freeMarksWeek: 15 };
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const fmtTok = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n || 0);
 /* ── Personal AI limits (users.aiLimit; the Worker uses it instead of the
@@ -2226,6 +2274,7 @@ async function renderPaySettings() {
   ]);
   payPricing = pricing;
   document.querySelectorAll('input[name="pay-mode"]').forEach(r => { r.checked = r.value === mode; });
+  document.getElementById('pay-students16').checked = students16Open();
   document.getElementById('pay-mode-status').textContent = PAY_WORDS[mode];
   document.getElementById('pay-plan').value = pricing.planName || 'Plus';
   document.getElementById('pay-price').value = pricing.amountPence ? (pricing.amountPence / 100).toFixed(2) : '';
@@ -2255,12 +2304,23 @@ document.querySelectorAll('input[name="pay-mode"]').forEach(r => r.addEventListe
   if (mode !== 'off' && !payPricing?.priceId) { showToast('Save a price first', 'error'); back(); return; }
   if (mode === 'on' && !confirm(`Turn payments on${IS_DEV ? ' on the dev site (test mode)' : ' on the live site'}?\n\nParents and teachers will be able to buy ${payPricing.planName || 'Plus'} for ${gbp(payPricing.amountPence)} a year.`)) { back(); return; }
   try {
-    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { mode, updatedAt: Date.now(), updatedBy: currentAdminName || '' });
+    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { mode, updatedAt: Date.now(), updatedBy: currentAdminName || '' }, { merge: true });   // (keeps students16)
     logEvent('admin.settings', { target: 'Payments', detail: `${IS_DEV ? 'Dev: ' : ''}${PAY_WORDS[mode]}` });
     showToast(`Payments: ${mode === 'admins' ? 'admins only' : mode}`, 'success');
   } catch (err) { showToast('Could not save: ' + err.message, 'error'); }
   back();
 }));
+document.getElementById('pay-students16').onchange = async e => {
+  const on = e.target.checked;
+  if (on && !confirm(`Let students aged 16 or over buy ${payPricing?.planName || 'Plus'} for themselves${IS_DEV ? ' on the dev site (test mode)' : ' on the live site'}?\n\nStudents under 16 still ask a parent.`)) { e.target.checked = false; return; }
+  e.target.disabled = true;
+  try {
+    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { students16: on, updatedAt: Date.now(), updatedBy: currentAdminName || '' }, { merge: true });
+    logEvent('admin.settings', { target: 'Payments', detail: `${IS_DEV ? 'Dev: ' : ''}${on ? 'Students aged 16+ can buy Plus' : 'Only parents and teachers can buy Plus'}` });
+    showToast(on ? 'Students aged 16+ can now buy Plus' : 'Only parents and teachers can buy Plus', 'success');
+  } catch (err) { e.target.checked = !on; showToast('Could not save: ' + err.message, 'error'); }
+  finally { e.target.disabled = false; renderPaySettings(); }
+};
 document.getElementById('btn-save-price').onclick = async () => {
   const pence = Math.round(Number(document.getElementById('pay-price').value) * 100);
   const planName = document.getElementById('pay-plan').value.trim() || 'Plus';
@@ -2334,13 +2394,21 @@ function renderLimitCosts() {
   const v = id => tokNum(document.getElementById(id).value);
   document.getElementById('lim-free-cost').textContent = dayCostText(v('lim-free'), false, v('lim-free-month'), document.getElementById('lim-free-cost'));
   document.getElementById('lim-plus-cost').textContent = dayCostText(v('lim-plus'), true, v('lim-plus-month'), document.getElementById('lim-plus-cost'));
+  // Worst case for one Plus family: the whole pot on the dearest Plus model
+  const fm = v('lim-family-month'), fEl = document.getElementById('lim-family-cost');
+  if (fm) {
+    const dear = [aiModels.generation, aiModels.learning, aiModels.marking].reduce((a, b) => gbpPerMillion(b) > gbpPerMillion(a) ? b : a);
+    const cost = fm / 1e6 * gbpPerMillion(dear), fee = (Number(document.getElementById('lim-plus-price')?.value) || 0) / 12;
+    fEl.textContent = `Most it could cost one Plus family: about ${fmtGbp(cost)} a month, however many students they have, if it were all used on ${modelName(dear)}.${fee ? ` That's ${Math.round(cost / fee * 100)}% of the ${fmtGbp(fee)} a month Plus fee.` : ''}`;
+    fEl.classList.toggle('warn', !!fee && cost > fee * 0.5);
+  } else { fEl.textContent = 'No family limit: each person on a Plus can use their own full monthly amount.'; fEl.classList.add('warn'); }
   const t = v('pl-tokens'), tm = v('pl-tokens-month');
   document.getElementById('pl-cost').textContent = t || tm ? dayCostText(t, true, tm, document.getElementById('pl-cost')) : '';
   document.getElementById('lim-guide').textContent = `Rough guide (your current models): 100,000 tokens costs about ${fmtGbp(0.1 * gbpPerMillion(aiModels.generation))} on ${modelName(aiModels.generation)} (writing content), `
     + `${fmtGbp(0.1 * gbpPerMillion(aiModels.learning))} on ${modelName(aiModels.learning)} (learning notes) and ${fmtGbp(0.1 * gbpPerMillion(aiModels.marking))} on ${modelName(aiModels.marking)} (marking). `
     + `Making 30 questions for a topic uses about 20,000 tokens; marking one written answer about 1,000. Prices are approximate.`;
 }
-['lim-free', 'lim-plus', 'lim-free-month', 'lim-plus-month', 'lim-plus-price', 'pl-tokens', 'pl-tokens-month'].forEach(id => document.getElementById(id).addEventListener('input', renderLimitCosts));
+['lim-free', 'lim-plus', 'lim-free-month', 'lim-plus-month', 'lim-family-month', 'lim-plus-price', 'pl-tokens', 'pl-tokens-month'].forEach(id => document.getElementById(id).addEventListener('input', renderLimitCosts));
 // Estimated cost of one usage record, from the tokens per model and its input/output split
 function usageCost(r) {
   const total = r.tokens || 0; if (!total) return 0;
@@ -2358,6 +2426,7 @@ async function renderAiLimits() {
   document.getElementById('lim-plus').value = tokBox(lim.plus);
   document.getElementById('lim-free-month').value = tokBox(lim.freeMonth);
   document.getElementById('lim-plus-month').value = tokBox(lim.plusMonth);
+  document.getElementById('lim-family-month').value = tokBox(lim.familyMonth) || '0';
   document.getElementById('lim-plus-price').value = lim.plusPriceYear;
   document.getElementById('lim-free-marks').value = lim.freeMarksWeek;
   renderLimitCosts();
@@ -2403,16 +2472,30 @@ async function renderAiLimits() {
         <td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(p.today)}${cap ? ` <span class="muted">(${pct}% of ${fmtTok(cap)})</span>` : ' <span class="muted">(no limit)</span>'}</td>
         ${monthCell(uid, p)}<td class="hide-sm">${fmtTok(p.week)}</td><td class="hide-sm">${fmtGbp(p.cost)}</td><td class="hide-sm">${p.req}</td><td>${isAdminUid(uid) ? '' : `<button class="pack-link-btn" data-pl-edit="${esc(uid)}">Set limit</button>`}</td></tr>`; }).join('')}
       </tbody></table>`;
+    // Plus families this month (their shared pot)
+    const fams = [];
+    (await getDocs(query(collection(db, 'aiUsageFamily'), where('month', '==', month))).catch(() => null))?.forEach(d => fams.push(d.data()));
+    if (fams.length) {
+      const nameOf = id => { const u = plUsers.find(x => x.id === id); return u ? (u.name || u.email || 'Someone') : 'Someone'; };
+      const capF = Number(lim.familyMonth) || 0;
+      fams.sort((a, b) => (b.tokens || 0) - (a.tokens || 0));
+      box.insertAdjacentHTML('beforeend', `<h4 style="margin:18px 0 6px;font-size:0.9rem;">Plus families this month (shared allowance${capF ? ` of ${fmtTok(capF)}` : ', no limit set'})</h4>
+        <table class="users-table"><thead><tr><th>Plus paid or given to</th><th>Used this month</th><th class="hide-sm">Who used it</th></tr></thead><tbody>
+        ${fams.map(f => { const pct = capF ? Math.round((f.tokens || 0) / capF * 100) : 0;
+          const who = Object.entries(f.members || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${esc(nameOf(id).split(' ')[0])} ${fmtTok(n)}`).join(', ');
+          return `<tr><td>${esc(nameOf(f.family))}</td><td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(f.tokens || 0)}${capF ? ` <span class="muted">(${pct}%)</span>` : ''}</td><td class="hide-sm">${who}</td></tr>`; }).join('')}
+        </tbody></table>`);
+    }
   } catch (e) { box.innerHTML = `<p class="ai-status">Couldn't load usage: ${esc(e.message)}</p>`; }
 }
 document.getElementById('btn-save-limits').onclick = async () => {
   const num = id => Math.max(0, Math.round(tokNum(document.getElementById(id).value)));
-  const free = num('lim-free'), plus = num('lim-plus'), freeMonth = num('lim-free-month'), plusMonth = num('lim-plus-month'), plusPriceYear = num('lim-plus-price');
+  const free = num('lim-free'), plus = num('lim-plus'), freeMonth = num('lim-free-month'), plusMonth = num('lim-plus-month'), familyMonth = num('lim-family-month'), plusPriceYear = num('lim-plus-price');
   const freeMarksWeek = Math.max(0, Math.round(Number(document.getElementById('lim-free-marks').value) || 0));
   try {
     // merge: keep other settings in this document (e.g. the free try of creating with AI)
-    await setDoc(doc(db, 'settings', 'aiLimits'), { free, plus, freeMonth, plusMonth, plusPriceYear, freeMarksWeek, updatedAt: Date.now() }, { merge: true });
-    logEvent('admin.settings', { target: 'AI limits', detail: `Free ${fmtTok(free)} a day / ${fmtTok(freeMonth)} a month, ${freeMarksWeek || 'unlimited'} AI marks a week; Plus ${fmtTok(plus)} a day / ${fmtTok(plusMonth)} a month` });
+    await setDoc(doc(db, 'settings', 'aiLimits'), { free, plus, freeMonth, plusMonth, familyMonth, plusPriceYear, freeMarksWeek, updatedAt: Date.now() }, { merge: true });
+    logEvent('admin.settings', { target: 'AI limits', detail: `Free ${fmtTok(free)} a day / ${fmtTok(freeMonth)} a month, ${freeMarksWeek || 'unlimited'} AI marks a week; Plus ${fmtTok(plus)} a day / ${fmtTok(plusMonth)} a month, ${familyMonth ? fmtTok(familyMonth) + ' a month per family' : 'no family limit'}` });
     showToast('Limits saved', 'success'); renderAiLimits();
   } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
 };
@@ -2631,6 +2714,55 @@ function openModal(id)  { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 /* ── GROUPS ──────────────────────────────────────────────── */
+/* ── My packs: which of my students and classes have each pack ──
+   Students I look after (users/{me}/children → their packIds/groupIds) and
+   my classes (users/{me}/classes/{id}.packIds), whichever I have. */
+let assignedByPack = {};   // packId → { students: Set, classes: Set }
+async function loadAssignments() {
+  const out = {};
+  const slot = p => (out[p] = out[p] || { students: new Set(), classes: new Set() });
+  const [kids, cls] = await Promise.all([
+    getDocs(collection(db, 'users', currentAdminUid, 'children')).catch(() => null),
+    getDocs(collection(db, 'users', currentAdminUid, 'classes')).catch(() => null),
+  ]);
+  await Promise.all((kids?.docs || []).map(async k => {
+    const snap = await getDoc(doc(db, 'users', k.id)).catch(() => null);
+    const d = snap?.exists?.() ? snap.data() : k.data();
+    const first = String(d.name || k.data().name || 'A student').trim().split(/\s+/)[0];
+    new Set([...(d.groupIds || []), ...(d.groupId ? [d.groupId] : []), ...(d.packIds || [])]).forEach(p => slot(p).students.add(first));
+  }));
+  cls?.forEach(c => (c.data().packIds || []).forEach(p => slot(p).classes.add(c.data().name || 'a class')));
+  assignedByPack = out;
+}
+const packInUse = id => !!(assignedByPack[id] && (assignedByPack[id].students.size || assignedByPack[id].classes.size));
+const USE_KEY = () => `ll_packuse_${currentAdminUid}`;
+// All / In use / Not in use, with counts; in-use packs listed first
+function renderUseBar(grid, list) {
+  const inUse = list.filter(p => packInUse(p.id)).length, notUsed = list.length - inUse;
+  let pick = 'all';
+  try { pick = localStorage.getItem(USE_KEY()) || 'all'; } catch (e) {}
+  if ((pick === 'yes' && !inUse) || (pick === 'no' && !notUsed)) pick = 'all';
+  grid.insertAdjacentHTML('afterbegin', `<div class="use-bar" role="group" aria-label="Show packs">
+    <button type="button" class="use-chip" data-use-pick="all">All (${list.length})</button>
+    <button type="button" class="use-chip" data-use-pick="yes">In use (${inUse})</button>
+    <button type="button" class="use-chip" data-use-pick="no">Not in use (${notUsed})</button></div>`);
+  const apply = v => {
+    grid.querySelectorAll('[data-use-pick]').forEach(b => { const on = b.dataset.usePick === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    grid.querySelectorAll('.item-card[data-use]').forEach(c => { c.hidden = v !== 'all' && c.dataset.use !== v; });
+    try { localStorage.setItem(USE_KEY(), v); } catch (e) {}
+  };
+  grid.querySelectorAll('[data-use-pick]').forEach(b => b.onclick = () => apply(b.dataset.usePick));
+  apply(pick);
+}
+function assignedHtml(id) {
+  const a = assignedByPack[id];
+  const list = set => [...set].sort((x, y) => x.localeCompare(y));
+  const lines = [];
+  if (a?.students.size) lines.push(`<span class="lib-status assigned"><i data-icon="users"></i> Assigned to ${esc(list(a.students).join(', '))}</span>`);
+  if (a?.classes.size) lines.push(`<span class="lib-status assigned"><i data-icon="school"></i> In ${a.classes.size === 1 ? 'class' : 'classes'} ${esc(list(a.classes).join(', '))}</span>`);
+  return lines.join('') || `<span class="lib-status unassigned">Not assigned to anyone yet</span>`;
+}
+
 async function loadGroups() {
   const grid = document.getElementById('groups-grid');
   grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="spinner" style="margin:0 auto;"></div></div>`;
@@ -2638,9 +2770,13 @@ async function loadGroups() {
   try {
     if (MINE) {
       // Only my own packs (sorted here, so no extra Firestore index is needed)
-      const snap = await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid)));
-      // (the published library copies of my packs are listed in the library, not here)
-      snap.forEach(d => { if (d.data().visibility !== 'library') list.push({ id: d.id, data: d.data() }); });
+      const [snap] = await Promise.all([
+        getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))),
+        STUDENT ? null : loadAssignments().catch(e => console.warn('Assignments not loaded', e.message)),
+      ]);
+      // (the published library copies of my packs are listed in the library, not here;
+      // a student's flashcard pack lives in My flashcards)
+      snap.forEach(d => { if (d.data().visibility !== 'library' && !(STUDENT && d.id === mineProfile?.myPackId)) list.push({ id: d.id, data: d.data() }); });
       const t = x => x?.toMillis?.() || 0;
       list.sort((a, b) => t(a.data.createdAt) - t(b.data.createdAt));
     } else {
@@ -2678,7 +2814,7 @@ async function loadGroups() {
   if (MINE && !list.length) grid.insertAdjacentHTML('beforeend', `<div class="empty-state" style="grid-column:1/-1;">
       <div class="empty-state-icon"><i data-icon="folder"></i></div>
       <h3>No revision yet</h3>
-      <p>Pick a subject, then fill it from a photo of a school sheet, let AI build it, or use one of our ready-made packs.</p>
+      <p>${STUDENT ? 'Pick a subject, then fill it from a photo of your class notes or a revision list, let AI build it, or type your own notes and questions.' : 'Pick a subject, then fill it from a photo of a school sheet, let AI build it, or use one of our ready-made packs.'}</p>
       <button class="btn btn-primary" data-action="new-group" style="margin-top:10px">＋ Make revision</button></div>`);
   if (!MINE && list.length) {
     // Admin: Lobe Limpet packs grouped by level and subject, with a filter bar (pack-picker.js)
@@ -2689,6 +2825,10 @@ async function loadGroups() {
       .admin-picker .pp-item > div, .admin-picker .pp-item .item-card { height: 100%; }</style>`);
     list.forEach(p => grid.querySelector(`[data-pack-slot="${CSS.escape(p.id)}"]`)?.replaceWith(groupCard(p.id, p.data)));
     wirePicker(grid.querySelector('.admin-picker'));
+  } else if (MINE && !STUDENT && list.length) {
+    // In use first (each group keeps its own order), then the filter bar on top
+    [...list.filter(p => packInUse(p.id)), ...list.filter(p => !packInUse(p.id))].forEach(p => grid.appendChild(groupCard(p.id, p.data)));
+    if (list.length > 1) renderUseBar(grid, list);
   } else list.forEach(p => grid.appendChild(groupCard(p.id, p.data)));
   grid.insertAdjacentHTML('beforeend', `<div class="add-card" data-action="new-group">${MINE ? '＋ Make revision' : '＋ New pack'}</div>`);
   if (MINE) { renderOfficialToCopy(); loadLibraryBrowse(); }
@@ -2702,7 +2842,7 @@ function renderBin() {
   if (!box) {
     document.getElementById('panel-groups').insertAdjacentHTML('beforeend', `<div id="pack-bin" class="official-copy" hidden>
       <div class="official-copy-head"><i data-icon="trash-2"></i> Recently deleted</div>
-      <p class="official-copy-sub">Deleted packs, subjects and topics stay here for ${BIN_DAYS} days. Restore one to bring it back, with students' progress${MINE ? ' (a pack is given back to whoever had it)' : ''}.</p>
+      <p class="official-copy-sub">Deleted packs, subjects and topics stay here for ${BIN_DAYS} days. Restore one to bring it back, with ${STUDENT ? 'your' : "students'"} progress${MINE && !STUDENT ? ' (a pack is given back to whoever had it)' : ''}.</p>
       <div id="pack-bin-list" class="bin-list"></div></div>`);
     box = document.getElementById('pack-bin');
   }
@@ -2719,7 +2859,7 @@ function renderBin() {
     }
     const had = (p.data.binned.kids || []).length + (p.data.binned.classes || []).length + (p.data.binned.users || []).length;
     return `<div class="bin-row"><div><strong>Pack: ${esc(p.data.name || 'Untitled pack')}</strong>
-      <small>Deleted ${new Date(p.data.binned.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · gone for good in ${n} day${n === 1 ? '' : 's'}${had ? ` · ${had} ${MINE === 'teacher' ? (had === 1 ? 'class' : 'classes') : (had === 1 ? 'student' : 'students')} had it` : ''}</small></div>
+      <small>Deleted ${new Date(p.data.binned.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · gone for good in ${n} day${n === 1 ? '' : 's'}${had && !STUDENT ? ` · ${had} ${MINE === 'teacher' ? (had === 1 ? 'class' : 'classes') : (had === 1 ? 'student' : 'students')} had it` : ''}</small></div>
       <button class="btn btn-secondary" data-action="bin-restore" data-id="${esc(p.id)}"><i data-icon="rotate-ccw"></i> Restore</button>
       <button class="bin-forever" data-action="bin-forever" data-id="${esc(p.id)}" data-name="${esc(p.data.name || 'Untitled pack')}">Delete forever</button></div>`;
   }).join('');
@@ -2766,21 +2906,28 @@ function deleteForever(id, name) {
 function groupCard(id, data) {
   const div = document.createElement('div');
   div.className = 'item-card';
+  if (MINE && !STUDENT) {
+    const used = packInUse(id);
+    div.classList.add(used ? 'in-use' : 'not-used');
+    div.dataset.use = used ? 'yes' : 'no';
+  }
   div.innerHTML = `
     <div class="item-card-actions">
       <button class="icon-btn icon-btn-edit" data-action="edit-group" data-id="${id}" data-name="${esc(data.name)}" title="Edit"><i data-icon="pencil"></i></button>
       <button class="icon-btn icon-btn-del" data-action="del-group" data-id="${id}" data-name="${esc(data.name)}" title="Delete"><i data-icon="trash-2"></i></button>
     </div>
+    ${MINE && !STUDENT ? `<span class="use-pill ${packInUse(id) ? 'yes">In use' : 'no">Not in use'}</span>` : ''}
     <div class="item-card-emoji"><i data-icon="folder"></i></div>
     <div class="item-card-name">${esc(data.name)}</div>
     <div class="item-card-meta">${esc(data.description || 'No description')}</div>
-    ${MINE ? `<span class="pack-badge"><i data-icon="lock"></i> Private</span>` : ''}
-    ${MINE ? libraryStatusHtml(data) : ''}
+    ${MINE ? `<span class="pack-badge"${STUDENT ? ' title="Only you can change it. Your parents and teachers can see it."' : ''}><i data-icon="lock"></i> Private</span>` : ''}
+    ${MINE && !STUDENT ? assignedHtml(id) : ''}
+    ${MINE && !STUDENT ? libraryStatusHtml(data) : ''}
     <div class="pack-card-foot">
       <button class="pack-link-btn" data-action="copy-pack" data-id="${id}" data-name="${esc(data.name)}" title="Make a copy of this pack"><i data-icon="copy"></i> Make a copy</button>
       ${!MINE && isOfficialPack(data) ? `<button class="pack-link-btn" data-action="free-sample" data-id="${id}" data-name="${esc(data.name)}" title="Choose which topics are free and which need Plus"><i data-icon="sparkles"></i> Free sample</button>` : ''}
       ${!MINE ? `<button class="pack-link-btn" data-action="make-private" data-id="${id}" data-name="${esc(data.name)}" title="Move into your own My packs, visible only to you and the students you give it to"><i data-icon="lock"></i> Move to My packs</button>` : ''}
-      ${MINE ? libraryButtonHtml(id, data) : ''}
+      ${MINE && !STUDENT ? libraryButtonHtml(id, data) : ''}
       ${MINE && iAmAdmin ? `<button class="pack-link-btn" data-action="make-official" data-id="${id}" data-name="${esc(data.name)}" title="Make this an official Lobe Limpet pack, available to every parent and teacher"><i data-icon="globe"></i> Make official</button>` : ''}
     </div>`;
   div.addEventListener('click', e => {
@@ -2897,9 +3044,11 @@ async function saveGroup() {
       logEvent('content.pack', { target: name, targetId: editingItem.id, detail: 'Edited' });
       if (descAuto) await refreshOfficialDescription(editingItem.id).catch(() => {});
     } else {
-      const owner = MINE ? { ownerUid: currentAdminUid, visibility: 'private' } : { visibility: 'official' };
+      if (!(await roomForOwnPack())) { btn.classList.remove('loading'); btn.disabled = false; return; }
+      const owner = MINE ? myPackFields() : { visibility: 'official' };
       const ref = await addDoc(collection(db, 'content'), { name, description: desc, ...owner, ...fields, createdAt: serverTimestamp() });
       newId = ref?.id;
+      await afterOwnPackMade(newId);
       logEvent('content.pack', { target: name, targetId: ref?.id, detail: 'Created' });
       // The subject inside, set up the same way
       if (std && f.subject && document.getElementById('std-add-subject').checked) {
@@ -3714,7 +3863,7 @@ async function openCreateWithAI({ start = '', onBack = null } = {}) {
     onDone: (saved = {}) => {
       loadExistingQuestions(); getDoc(doc(db, topicsPath(), selectedTopic.id)).then(s => updateGenKpPreview(s.data()?.keyPoints || [])).catch(() => {});
       // A parent's or teacher's pack now has questions: offer to give it to someone
-      if (MINE && saved.questions && pack) offerGivePack({ role: MINE, uid: currentAdminUid, pack, toast: showToast });
+      if (MINE && !STUDENT && saved.questions && pack) offerGivePack({ role: MINE, uid: currentAdminUid, pack, toast: showToast });
     },
   });
 }
@@ -3819,7 +3968,7 @@ function openBuilder({ pack, subject, mode = 'sheet', prepare = null, onBack = n
     onDone: ({ topics, questions, pack: p, subject: s }) => {
       show(p, s);
       showToast(`${topics} topic${topics === 1 ? '' : 's'} made, with ${questions} questions`, 'success');
-      if (MINE && questions) offerGivePack({ role: MINE, uid: currentAdminUid, pack: { id: p.id, name: p.name }, toast: showToast });
+      if (MINE && !STUDENT && questions) offerGivePack({ role: MINE, uid: currentAdminUid, pack: { id: p.id, name: p.name }, toast: showToast });
     },
     onOpenTopic: (id, p, s) => { show(p, s); openTopic(id); },
   });
@@ -3829,6 +3978,7 @@ function openBuilder({ pack, subject, mode = 'sheet', prepare = null, onBack = n
 function makeRevision(presetPack = null) {
   openMakeRevision({
     role: MINE, uid: currentAdminUid, canAI, onLocked: f => showPlusUpsell(f), toast: showToast,
+    skipPackIds: STUDENT && mineProfile?.myPackId ? [mineProfile.myPackId] : [],
     presetPack: presetPack ? { id: presetPack.id, name: presetPack.name } : null,
     onChanged: () => { loadGroups(); if (selectedGroup && document.getElementById('panel-subjects')?.classList.contains('active')) loadSubjects(); },
     openSubject: (pack, subject) => { openGroup(pack.id, pack.data); openSubject(subject.id, subject.data); },
@@ -3842,7 +3992,7 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   document.getElementById('cn-start')?.remove();
   const packs = [];
   (await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))).catch(() => null))
-    ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned) packs.push({ id: d.id, ...d.data() }); });
+    ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned && !d.data().binFor && !(STUDENT && d.id === mineProfile?.myPackId)) packs.push({ id: d.id, ...d.data() }); });
   const t = x => x?.toMillis?.() || 0;
   packs.sort((a, b) => t(a.createdAt) - t(b.createdAt));
   const NEW = '__new';
@@ -3956,8 +4106,10 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   async function makePackAndSubject() {
     let pack;
     if ($('cn-pack').value === NEW) {
-      const data = { name: $('cn-pack-new').value.trim(), description: '', ownerUid: currentAdminUid, visibility: 'private', createdAt: serverTimestamp() };
+      if (!(await roomForOwnPack())) throw new Error(`you have ${OWN_PACK_LIMIT} packs already`);
+      const data = { name: $('cn-pack-new').value.trim(), description: '', ...myPackFields(), createdAt: serverTimestamp() };
       const ref = await addDoc(collection(db, 'content'), data);
+      await afterOwnPackMade(ref.id);
       logEvent('content.pack', { target: data.name, targetId: ref.id, detail: 'Created (class notes)' });
       pack = { id: ref.id, data };
     } else pack = { id: $('cn-pack').value, data: packs.find(p => p.id === $('cn-pack').value) };
@@ -5255,7 +5407,7 @@ async function renderOfficialToCopy() {
 }
 
 // Fields that describe a pack's place (owner, library state), never copied
-const PLACE_FIELDS = ['ownerUid', 'visibility', 'createdAt', 'copiedFrom', 'libraryStatus', 'libraryNote', 'libraryPackId',
+const PLACE_FIELDS = ['ownerUid', 'visibility', 'studentMade', 'createdAt', 'copiedFrom', 'libraryStatus', 'libraryNote', 'libraryPackId',
   'libraryAuthor', 'librarySubmittedAt', 'libraryApprovedAt', 'libraryInfo', 'sourcePackId', 'authorName', 'approvedAt'];
 // library: { authorUid, authorName } makes the copy a published library pack (admins only)
 async function copyPack(srcId, { library = null } = {}) {
@@ -5264,7 +5416,7 @@ async function copyPack(srcId, { library = null } = {}) {
   const rest = { ...src.data() };
   PLACE_FIELDS.forEach(k => delete rest[k]);
   const owner = library ? { ownerUid: library.authorUid, visibility: 'library', sourcePackId: srcId, authorName: library.authorName || '', approvedAt: Date.now() }
-    : MINE ? { ownerUid: currentAdminUid, visibility: 'private', copiedFrom: srcId }
+    : MINE ? { ...myPackFields(), copiedFrom: srcId }
     : { visibility: 'official', copiedFrom: srcId };
   const name = library ? (rest.name || 'Untitled pack') : `Copy of ${rest.name || 'pack'}`;
   // The pack itself first: the security rules check it before anything inside can be written
@@ -5360,10 +5512,12 @@ async function copyPackClicked(btn) {
   // Copying a Lobe Limpet pack or a community library pack is part of Plus (copying your own stays free)
   if (MINE && btn.dataset.official && !plusNow) { showPlusUpsell('Copying a Lobe Limpet pack'); return; }
   if (MINE && btn.dataset.library && !plusNow) { showPlusUpsell('Copying a community library pack'); return; }
+  if (MINE && !(await roomForOwnPack())) return;
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Copying…';
   try {
     const r = await copyPack(btn.dataset.id);
+    if (MINE) await afterOwnPackMade(r.id);
     showToast(`Copied: "${r.name}" (${r.items} items). Rename it with the pencil.`, 'success');
     await loadGroups();
   } catch (e) {
@@ -6073,6 +6227,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261128a"></script>
+<script src="site.js?v=20261128g"></script>
 </body>
 </html>
