@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261129b';
-import { ensureAccountNo } from './account-no.js?v=20261129b';
+import { auth, db } from './firebase-config.js?v=20261129d';
+import { ensureAccountNo } from './account-no.js?v=20261129d';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261129b';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261129d';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -132,6 +132,20 @@ export async function withFamilyPlus(profile, uid = '') {
   return profile;
 }
 
+// One free try per family: a student (not also a parent or teacher) with a
+// parent shares that parent's try, so show the family's total used. The
+// Worker does the real counting; this only keeps "what's left" honest.
+export async function withFamilyTrial(profile) {
+  if (!profile || hasPlus(profile)) return profile;
+  const r = rolesOf(profile);
+  const parent = parentsOfRec(profile)[0];
+  if (!r.has('student') || r.has('parent') || r.has('teacher') || !parent) return profile;
+  const p = await getDoc(doc(db, 'users', parent)).catch(() => null);
+  const used = Number(p?.data?.()?.aiTrialUsed) || 0;
+  if (used > (Number(profile.aiTrialUsed) || 0)) profile.aiTrialUsed = used;
+  return profile;
+}
+
 export function requireAuth(callback) {
   // If the account hasn't loaded after 15 seconds (a stalled connection, e.g.
   // after the computer slept), offer Try again instead of "Loading…" forever
@@ -162,6 +176,7 @@ export function requireAuth(callback) {
       }
 
       await withFamilyPlus(profile, user.previewOf || user.uid);
+      await withFamilyTrial(profile);
       // Your own account number, if you haven't one yet (not while viewing as someone)
       if (!user.isPreview && !profile.accountNo) ensureAccountNo(user.uid, profile).catch(() => {});
       if (profile.theme) document.body.setAttribute('data-theme', profile.theme);
@@ -202,7 +217,7 @@ export function hasFamilyPlus(profile) { return profile?._familyPlus === true; }
 export function planOf(profile) { return isPlusTier(profile) || hasFamilyPlus(profile) ? 'plus' : 'free'; }
 export function hasPlus(profile) { return planOf(profile) === 'plus' || hasRole(profile, 'admin'); }
 export function isStudent(profile) { return hasRole(profile, 'student'); }
-// Free try of creating with AI for parents and teachers without Plus. The AI
+// Free try of creating with AI for parents, teachers and students without Plus. The AI
 // Worker counts and enforces it (aiTrial/{uid}); users.aiTrialUsed is its copy,
 // for showing what's left. About 30k tokens turns one worksheet into notes and questions.
 export const AI_TRIAL_TOKENS = 60000;
@@ -210,7 +225,7 @@ const TOKENS_PER_SHEET = 30000;
 export function aiTrialLeft(profile) {
   if (!profile || hasPlus(profile)) return 0;
   const r = rolesOf(profile);
-  if (!(r.has('parent') || r.has('teacher'))) return 0;
+  if (!(r.has('parent') || r.has('teacher') || r.has('student'))) return 0;
   return Math.max(0, AI_TRIAL_TOKENS - (Number(profile.aiTrialUsed) || 0));
 }
 export function onAiTrial(profile) { return aiTrialLeft(profile) > 0; }
