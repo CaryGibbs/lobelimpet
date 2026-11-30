@@ -8,12 +8,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261129e';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261129e';
-import { themeColour } from './themes.js?v=20261129e';
+import { db } from './firebase-config.js?v=20261130i';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261130i';
+import { themeColour } from './themes.js?v=20261130i';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261129e';
-import { plusPillHtml } from './plus.js?v=20261129e';
+import { openAccountSettings } from './account-settings.js?v=20261130i';
+import { plusPillHtml } from './plus.js?v=20261130i';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -103,6 +103,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}
       ${adminLink('students', 'graduation-cap', 'All students')}
+      ${adminLink('feedback', 'lightbulb', 'Feedback board')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
       ${adminLink('news', 'send', 'News email')}
       <div class="nav-section-label">Settings</div>
