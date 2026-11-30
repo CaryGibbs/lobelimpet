@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130i"></script>
+  <script src="dev-flag.js?v=20261130k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130k">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130k">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130k">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130k">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130i">
-  <script src="icons.js?v=20261130i"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130i">
+  <link rel="stylesheet" href="theme.css?v=20261130k">
+  <script src="icons.js?v=20261130k"></script>
+  <link rel="stylesheet" href="stats.css?v=20261130k">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -36,6 +36,20 @@
     .plan-exam-row > div:first-child, .plan-exam-row > .plan-exam-pack { grid-column: 1 / -1; }
     .plan-exam-row select { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 0.9rem; }
     .plan-exam-row.bad { border-color: var(--color-danger); }
+    .plan-past { margin-top: 4px; border: 1px solid var(--color-border); border-radius: 10px; padding: 8px 10px; background: var(--color-surface-2); }
+    .plan-past summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; color: var(--color-text-muted); }
+    .plan-exam-past { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: end; padding: 8px 0; border-top: 1px solid var(--color-border); }
+    .plan-exam-past .pep-main { grid-column: 1 / -1; font-size: 0.9rem; color: var(--color-text-muted); }
+    .plan-exam-past .pep-main strong { color: var(--color-text); }
+    .plan-exam-past .pep-main small { display: block; font-size: 0.78rem; }
+    .pep-done { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success); }
+    .pep-sub { font-size: 0.8rem; }
+    .pep-result label { font-size: 0.72rem; color: var(--color-text-muted); font-weight: 600; display: block; margin-bottom: 2px; }
+    .pep-result input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 0.88rem; }
+    .pep-acts { display: flex; gap: 6px; }
+    .pep-acts .btn { padding: 7px 12px; font-size: 0.82rem; }
+    .pep-foot { display: flex; gap: 16px; justify-content: flex-end; padding-top: 6px; }
+    .pep-link { background: none; border: none; padding: 0; cursor: pointer; color: var(--color-primary); font-weight: 600; font-size: 0.82rem; }
     .plan-exam-topics { grid-column: 1 / -1; }
     .plan-exam-topics .pet-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .plan-exam-topics .pet { display: inline-flex !important; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.82rem !important; font-weight: 500 !important; color: var(--color-text) !important; margin: 0 !important; cursor: pointer; }
@@ -190,7 +204,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130i">
+  <link rel="stylesheet" href="ui.css?v=20261130k">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -338,9 +352,12 @@
         <input type="checkbox" id="manage-plan-reviews" checked style="margin-top:3px;">
         <span>Daily goal includes clearing due reviews<br><span class="form-hint" style="font-weight:400;">On Steady, Exam push and Final days. Untick to make reviews optional: they still show up, they just don't block the goal.</span></span>
       </label>
+      <label for="manage-weekly" style="display:block;margin-top:14px;font-weight:600;font-size:0.9rem;">Weekly goal</label>
+      <select id="manage-weekly" class="field" style="max-width:320px"></select>
+      <div class="form-hint" id="manage-weekly-hint"></div>
       <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
         <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
-        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if their streak would end. They still choose to turn them on, in their Profile.</span></span>
+        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
       </label>
       <div class="plan-exams" id="manage-exams"></div>
       <div class="form-hint">Don't know the dates of each paper yet? Add one row for the week with All subjects. Once you do, add a row per paper with its subject, and the plan revises each one in the days before it.</div>
@@ -398,7 +415,7 @@
       <div class="progress-stat"><div class="progress-stat-val" id="stat-level">—</div><div class="progress-stat-label">Level</div></div>
       <div class="progress-stat"><div class="progress-stat-val" id="stat-quizzes">0</div><div class="progress-stat-label">Quizzes taken</div></div>
       <div class="progress-stat"><div class="progress-stat-val" id="stat-avg">—</div><div class="progress-stat-label">Avg score · all time</div></div>
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-streak">0</div><div class="progress-stat-label" id="stat-streak-label">Streak</div></div>
+      <div class="progress-stat"><div class="progress-stat-val" id="stat-streak">0</div><div class="progress-stat-label" id="stat-streak-label">Weekly goal</div></div>
     </div>
     <div class="plan-week" id="progress-plan"></div>
     <div class="progress-tabs">
@@ -463,34 +480,35 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130i';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130i';
-import { openAddTest } from './add-test.js?v=20261130i';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130i';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130i';
-import { showPlusUpsell } from './plus.js?v=20261130i';
-import { marksFullThisWeek } from './marks.js?v=20261130i';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130i';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130i';
-import { sendStudentSetup } from './mail.js?v=20261130i';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130i';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130i';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261130i';
-import { logEvent } from './log.js?v=20261130i';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261130i';
-import { openInviteDialog } from './invite.js?v=20261130i';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130i';
-import { freshenNames } from './fresh-names.js?v=20261130i';
-import { dueEntries, scheduledCount } from './srs.js?v=20261130i';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130i';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130i';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130i';
-import { openPaper } from './paper.js?v=20261130i';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130i';
-import { openDeleteAccount } from './account.js?v=20261130i';
-import { openPasswordHelp } from './password-help.js?v=20261130i';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130i';
-import { workerAction } from './ai.js?v=20261130i';
+import { auth, db } from './firebase-config.js?v=20261130k';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130k';
+import { openAddTest } from './add-test.js?v=20261130k';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130k';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130k';
+import { showPlusUpsell } from './plus.js?v=20261130k';
+import { marksFullThisWeek } from './marks.js?v=20261130k';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130k';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130k';
+import { sendStudentSetup } from './mail.js?v=20261130k';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130k';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130k';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130k';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261130k';
+import { logEvent } from './log.js?v=20261130k';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261130k';
+import { openInviteDialog } from './invite.js?v=20261130k';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130k';
+import { freshenNames } from './fresh-names.js?v=20261130k';
+import { dueEntries, scheduledCount } from './srs.js?v=20261130k';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130k';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130k';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130k';
+import { openPaper } from './paper.js?v=20261130k';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130k';
+import { openDeleteAccount } from './account.js?v=20261130k';
+import { openPasswordHelp } from './password-help.js?v=20261130k';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130k';
+import { workerAction } from './ai.js?v=20261130k';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -526,7 +544,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261130i').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261130k').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -705,7 +723,7 @@ async function refreshFromChildRecords() {
     records[id] = p;
     syncMyChildPlus(parentUid, shellProfile, id, p);   // my Plus covers my students
     const keep = ['name', 'email', 'theme', 'groupIds', 'groupId', 'packIds', 'currentPackId', 'myPackId', 'sessions', 'streak', 'bestStreak', 'plan', 'planGoals', 'shields', 'streakRepair', 'lastRepairDay', 'lastShieldUsed', 'lastRevisionDate', 'lastActiveAt', 'xp', 'level',
-                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad'];
+                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin'];
     const fresh = {};
     keep.forEach(k => { if (p[k] !== undefined) fresh[k] = p[k]; });
     liveStats[id] = fresh;
@@ -785,7 +803,7 @@ function renderHome() {
   }
 
   // ── At a glance ──
-  const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
+  const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), wg: weekInfo(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
   const totalSecs = figs.reduce((a, f) => a + f.w.secs, 0);
   const totalQuiz = figs.reduce((a, f) => a + f.w.quizzes, 0);
   const totalDue  = figs.reduce((a, f) => a + f.due, 0);
@@ -793,17 +811,19 @@ function renderHome() {
   document.getElementById('home-sub').textContent = activeToday
     ? `${activeToday} of ${kids.length} revised today. Here's how the week is going.`
     : `No revision yet today. Here's how the week is going.`;
-  const bestNow = figs.slice().sort((a, b) => b.st.current - a.st.current)[0];
+  const goalsMet = figs.filter(f => f.wg.met).length;
   tiles.innerHTML = `
     <div class="home-tile"><b>${fmtTime(totalSecs)}</b><span>revision this week</span></div>
     <div class="home-tile"><b>${totalQuiz}</b><span>quiz${totalQuiz === 1 ? '' : 'zes'} this week</span></div>
     <div class="home-tile"><b>${totalDue}</b><span>reviews due today</span></div>
-    <div class="home-tile"><b>${bestNow.st.current} 🔥</b><span>top streak now${bestNow.st.current ? ` (${esc(bestNow.k.first)})` : ''}</span></div>`;
+    ${kids.length === 1
+      ? `<div class="home-tile"><b>${figs[0].wg.done} of ${figs[0].wg.target}</b><span>days, weekly goal${figs[0].wg.weekStreak ? ` · ${figs[0].wg.weekStreak}-week streak` : ''}</span></div>`
+      : `<div class="home-tile"><b>${goalsMet} of ${kids.length}</b><span>weekly goals hit so far</span></div>`}`;
 
   // ── Needs your attention ──
   const items = [];
   const btn = (label, onclick, primary) => `<button class="btn ${primary ? 'btn-primary' : 'btn-secondary'}" onclick="${onclick}">${label}</button>`;
-  figs.forEach(({ k, w, st, due }) => {
+  figs.forEach(({ k, w, st, wg, due }) => {
     // A new school year: has this student moved up?
     if (yearCheckDue(k)) items.push({ p: -0.5, emoji: '🎒', text: `New school year: is ${esc(k.first)} in ${esc(nextSchoolYear(k.schoolYear))} now?`,
       sub: `New revision then goes in a fresh ${esc(nextSchoolYear(k.schoolYear))} pack; ${esc(k.schoolYear)} stays for review.`,
@@ -812,15 +832,16 @@ function renderHome() {
     const packs = (k.groupIds || []).length + Object.values(k.classPacks || {}).reduce((a, l) => a + (l || []).length, 0);
     if (!packs) items.push({ p: 0, emoji: '📦', text: `${esc(k.first)} has no revision pack yet`, sub: 'Choose one so they can start revising.', act: btn('Choose pack', `openManageAt('${k.uid}','packs')`, true) });
     if (daysOff === null) items.push({ p: 1, emoji: '👋', text: `${esc(k.first)} hasn't started yet`, sub: 'A quick message can help them get going.', act: btn('Message', `openNotifyModal('${k.uid}')`) });
-    else if (daysOff >= 2) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: st.best ? `Best streak ${st.best} day${st.best === 1 ? '' : 's'}.` : '', act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    else if (daysOff >= 2) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: `This week: ${wg.done} of ${wg.target} days${wg.met ? ', weekly goal hit' : ''}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
     const behind = behindPlan(k);
     const ps = planSummary(k);
     if (behind && ps.level !== 'relaxed') {
       const g = goalStatus(k);
       items.push({ p: ps.level === 'push' || ps.level === 'final' ? 0.5 : 2.5, emoji: ps.L.emoji, text: `${esc(k.first)} is behind ${ps.exam ? 'the exam plan' : 'plan'}${ps.when ? ` · ${esc(ps.when)}` : ''}`, sub: `${behind}. Today ${g.done ? 'goal hit ✓' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
     }
-    const r = repairOffer(k);
-    if (r && !(r.done || r.progress.done)) items.push({ p: 2, emoji: '🔥', text: `${esc(k.first)} can win back a ${r.from}-day streak today`, sub: `${r.progress.mins} of ${REPAIR.MINUTES} minutes done.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    // The student changed their weekly goal in the last 7 days
+    const gc = studentGoalChange(k);
+    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in Manage.` : 'You can change it in Manage.', act: btn('Manage', `openManageModal('${k.uid}')`) });
     // Free AI marks used up this week (no Plus): Plus gives unlimited marking
     if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
     if (due >= 10) items.push({ p: 3, emoji: '🔁', text: `${esc(k.first)} has ${due} reviews due`, sub: 'Reviews make what they learnt stick.', act: btn('View as', `viewAs('${k.uid}')`) });
@@ -869,14 +890,14 @@ function renderHome() {
     : '<div class="home-empty">No revision in the last 7 days.</div>';
 
   // ── This week, per student ──
-  wk.innerHTML = figs.map(({ k, w, st, due }) => {
+  wk.innerHTML = figs.map(({ k, w, st, wg, due }) => {
     const c = themeColour(k.theme);
-    const streakSub = st.lapsed ? `ended · best ${st.best}` : (st.current >= 2 && st.current >= st.best ? '🏆 best!' : st.best ? `best ${st.best}` : 'streak');
+    const streakSub = wg.met ? (wg.weekStreak >= 2 ? `goal hit · ${wg.weekStreak} wks in a row` : 'weekly goal hit ✓') : (wg.weekStreak ? `weekly goal · ${wg.weekStreak}-wk streak` : 'weekly goal');
     return `<div class="wk-row">
       <div class="wk-name"><span class="act-dot" style="background:${c}22;color:${c}">${esc((k.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}</span><div>${esc(k.name || '')}<small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">${(() => { const ps = planSummary(k), g = goalStatus(k); return `${esc(ps.text)} · today ${g.done ? '✓ goal hit' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}`; })()}</small><small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">Last active ${lastActiveText(w.lastInfo, 'never')}</small></div></div>
       <div class="wk-stat"><b>${fmtTime(w.secs)}</b><span>this week</span></div>
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
-      <div class="wk-stat"><b>${st.current} 🔥</b><span>${streakSub}</span></div>
+      <div class="wk-stat" title="${goalDots(wg)}"><b>${wg.done} of ${wg.target}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
       <div class="wk-actions">${btn('📝 Add a test', `openAddTestFor('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${btn('Plan', `openPlanFor('${k.uid}')`)}${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Print', `openPaperFor('${k.uid}')`) : ''}${btn('View as', `viewAs('${k.uid}')`)}</div>
     </div>`;
@@ -907,8 +928,7 @@ function renderChildren() {
     const sessions = child.sessions || [];
     const quizCount = sessions.length;
     const avgScore  = quizCount ? Math.round(sessions.reduce((a,s) => a + (s.pct||0), 0) / quizCount) : null;
-    const streak    = currentStreak(child);
-    const stInfo    = streakStatus(child);
+    const wgc       = weekInfo(child);
     const secsOf = x => typeof x.secondsSpent === 'number' ? x.secondsSpent : (x.minutesSpent || 0) * 60;
     const now = new Date();
     const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -937,15 +957,14 @@ function renderChildren() {
         <div class="child-stats">
           <div class="child-stat"><div class="child-stat-val">${quizCount}</div><div class="child-stat-label">Quizzes</div></div>
           <div class="child-stat"><div class="child-stat-val">${avgScore !== null ? avgScore+'%' : '—'}</div><div class="child-stat-label">Avg score · all time</div></div>
-          <div class="child-stat"${stInfo.lapsed ? ` title="Streak ended. Best was ${stInfo.best} days in a row."` : ''}><div class="child-stat-val">${streak}</div><div class="child-stat-label">${stInfo.lapsed ? `Streak · best ${stInfo.best}` : (stInfo.current >= 2 && stInfo.current >= stInfo.best ? 'Streak · 🏆 best!' : `Streak · best ${stInfo.best}`)}</div></div>
+          <div class="child-stat" title="Days revised this week against their weekly goal"><div class="child-stat-val">${wgc.done}/${wgc.target}</div><div class="child-stat-label">${wgc.met ? 'Weekly goal ✓' : 'This week'}${wgc.weekStreak ? ` · ${wgc.weekStreak}-wk streak` : ''}</div></div>
         </div>
         <div class="child-week">
           <span><i data-icon="clock"></i> Today <strong>${fmtTime(todaySecs)}</strong></span>
           <span>This week <strong>${fmtTime(weekSecs)}</strong></span>
           <span>Last active <strong>${lastLabel}</strong></span>
           ${scheduledCount(child) ? `<span><i data-icon="repeat"></i> Review due <strong>${dueEntries(child).length}</strong></span>` : ''}
-          ${(() => { const r = repairOffer(child); if (!r) return child.shields ? `<span>🛡️ Streak shields <strong>${Math.min(child.shields, 2)}</strong></span>` : '';
-            return (r.done || r.progress.done) ? `<span>🦸 <strong>Streak won back today</strong></span>` : `<span>🔥 Winning back streak <strong>${r.progress.mins}/${REPAIR.MINUTES} min</strong></span>`; })()}
+          <span>🗓️ Weekly goal <strong>${wgc.pending ? `${wgc.target} → ${wgc.pending.days}` : wgc.target} day${(wgc.pending ? wgc.pending.days : wgc.target) === 1 ? '' : 's'}</strong></span>
         </div>
       </div>
       <div class="child-card-actions">
@@ -1190,13 +1209,21 @@ function renderPlanWeek(profile) {
 
 /* ── Study plan editor (in Manage student) ────────────────── */
 let managePlan = { mode: 'auto', exams: [] };
-let manageSubjectGroups = null;   // the student's subjects, by pack, for exam papers
+let manageSubjectGroups = null;
+let managePastAll = false;        // show every past exam, not just the latest 5
+let managePastOpen = false;       // the Past exams list is open   // the student's subjects, by pack, for exam papers
 // Read the exam rows straight from the screen (each row carries its exam's id)
 function readPlanEditor() {
   managePlan.mode = document.getElementById('manage-plan-mode').value;
   managePlan.reviewsOff = !document.getElementById('manage-plan-reviews').checked;
   const byId = Object.fromEntries((managePlan.exams || []).map(e => [e.id, e]));
-  managePlan.exams = [...document.querySelectorAll('#manage-exams .plan-exam-row')].map(row => ({
+  // Past exams (hidden ones included) keep everything but their result
+  const shownPast = new Set([...document.querySelectorAll('#manage-exams .plan-exam-past')].map(r => r.dataset.id));
+  const pastKept = (managePlan.exams || []).filter(e => examIsPast(e)).map(e => {
+    const row = shownPast.has(e.id) ? document.querySelector(`#manage-exams .plan-exam-past[data-id="${CSS.escape(e.id)}"]`) : null;
+    return row ? { ...e, result: row.querySelector('[data-f="result"]').value.trim().slice(0, 30) || null } : e;
+  });
+  managePlan.exams = [...pastKept, ...[...document.querySelectorAll('#manage-exams .plan-exam-row')].map(row => ({
     ...(byId[row.dataset.id] || {}),
     id: row.dataset.id || ('e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
     name: row.querySelector('[data-f="name"]').value.trim(),
@@ -1209,7 +1236,30 @@ function readPlanEditor() {
     topicIds: row.querySelector('.plan-exam-topics[data-loaded]')
       ? [...row.querySelectorAll('.plan-exam-topics input:checked')].map(i => i.value)
       : ((byId[row.dataset.id] || {}).topicIds || []),
-  }));
+  }))];
+}
+// An exam is past from the day after its last date
+function examIsPast(e) { return !!(e && e.start && (e.end || e.start) < isoDay()); }
+const examDates = e => { const f = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); return e.end && e.end !== e.start ? `${f(e.start)} to ${f(e.end)}` : f(e.start); };
+// Reminders and the weekly goal: set once when Manage opens
+function initManageExtras() {
+  document.getElementById('manage-reminders').checked = childrenData[managingChildId]?.remindersAllowed === true;
+  // Weekly goal: a parent's goal for an under 16 is also their minimum
+  {
+    const stu = childrenData[managingChildId] || {};
+    const wgm = weekInfo(stu);
+    const shown = wgm.pending ? wgm.pending.days : wgm.target;
+    const wsel = document.getElementById('manage-weekly');
+    wsel.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === shown ? ' selected' : ''}>${n} day${n === 1 ? '' : 's'} a week${n === WEEKLY_DEFAULT ? ' (a good start)' : n === 5 ? ' (exam season)' : ''}</option>`).join('');
+    wsel.dataset.was = String(shown);
+    const first = String(stu.name || 'They').split(' ')[0];
+    const notes = [isOlder(stu)
+      ? `${first} is 16 or over, so they can change it too. You'll see here and in the Sunday email if they do.`
+      : `This is also the minimum: ${first} can aim higher but not lower. You'll see here and in the Sunday email if they change it.`];
+    notes.push('A change starts this week if they haven\'t revised yet this week, otherwise next Monday.');
+    if (wgm.pending) notes.unshift(`Changing from ${wgm.target} to ${wgm.pending.days} days on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
+    document.getElementById('manage-weekly-hint').textContent = notes.join(' ');
+  }
 }
 function renderPlanEditor() {
   const sel = document.getElementById('manage-plan-mode');
@@ -1222,7 +1272,6 @@ function renderPlanEditor() {
   };
   sel.onchange = hint; hint();
   document.getElementById('manage-plan-reviews').checked = !managePlan.reviewsOff;
-  document.getElementById('manage-reminders').checked = childrenData[managingChildId]?.remindersAllowed === true;
   const box = document.getElementById('manage-exams');
   // Which revision pack the exams are on (sets the subjects in the day-by-day plan)
   const stu = childrenData[managingChildId] || {};
@@ -1240,7 +1289,21 @@ function renderPlanEditor() {
       ${e.subjectId && !known ? `<option value="${esc(e.subjectId)}" selected>${manageSubjectGroups ? 'A subject no longer in their packs' : 'Loading…'}</option>` : ''}
     </select></div>`;
   };
-  box.innerHTML = managePlan.exams.map((e, i) => `<div class="plan-exam-row" data-id="${esc(e.id || '')}">
+  const upcoming = managePlan.exams.map((e, i) => ({ e, i })).filter(x => !examIsPast(x.e));
+  const past = managePlan.exams.map((e, i) => ({ e, i })).filter(x => examIsPast(x.e)).sort((a, b) => ((b.e.end || b.e.start) > (a.e.end || a.e.start) ? 1 : -1));
+  const pastShown = managePastAll ? past : past.slice(0, 5);
+  const subjName = e => { for (const g of manageSubjectGroups || []) { const x = g.subjects.find(y => y.id === e.subjectId); if (x) return x.name; } return ''; };
+  const pastHtml = past.length ? `<details class="plan-past"${managePastOpen ? ' open' : ''}>
+      <summary>Past exams (${past.length})</summary>
+      <p class="form-hint" style="margin:6px 0 8px">These no longer affect the plan. Add how it went, or use one again for the next time.</p>
+      ${pastShown.map(({ e, i }) => `<div class="plan-exam-past" data-id="${esc(e.id || '')}">
+        <div class="pep-main"><span class="pep-done">Done</span> <strong>${esc(e.name || 'Exams')}</strong>${e.subjectId && subjName(e) && subjName(e) !== e.name ? ` <span class="pep-sub">${esc(subjName(e))}</span>` : ''}<small>${examDates(e)}${(e.topicIds || []).length ? ` · ${e.topicIds.length} topic${e.topicIds.length === 1 ? '' : 's'}` : ''}</small></div>
+        <div class="pep-result"><label>How did it go? <span class="muted" style="font-weight:400">(optional)</span></label><input data-f="result" maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6"></div>
+        <div class="pep-acts"><button type="button" class="btn btn-secondary" data-again-exam="${i}">Use again</button><button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove ${esc(e.name || 'these exams')}"><i data-icon="trash-2"></i></button></div>
+      </div>`).join('')}
+      <div class="pep-foot">${past.length > pastShown.length ? `<button type="button" class="pep-link" data-past-all>Show all ${past.length}</button>` : ''}<button type="button" class="pep-link" data-clear-past>Clear past exams</button></div>
+    </details>` : '';
+  box.innerHTML = (upcoming.length ? '' : `<div class="form-hint" style="margin:0 0 6px">No exams coming up.</div>`) + upcoming.map(({ e, i }) => `<div class="plan-exam-row" data-id="${esc(e.id || '')}">
       <div><label>Exams</label><input data-f="name" value="${esc(e.name || '')}" placeholder="e.g. November progress exams, or Geography paper 1"></div>
       ${subjSel(e)}
       <div class="plan-exam-topics" hidden></div>
@@ -1248,8 +1311,31 @@ function renderPlanEditor() {
       <div><label>First exam</label><input type="date" data-f="start" value="${esc(e.start || '')}"></div>
       <div><label>Last exam (optional)</label><input type="date" data-f="end" value="${esc(e.end || '')}"></div>
       <button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove these exams"><i data-icon="trash-2"></i></button>
-    </div>`).join('');
-  box.querySelectorAll('[data-del-exam]').forEach(b => b.onclick = () => { readPlanEditor(); managePlan.exams.splice(+b.dataset.delExam, 1); renderPlanEditor(); });
+    </div>`).join('') + pastHtml;
+  // Remove one exam (index into managePlan.exams, read before the screen is re-read)
+  box.querySelectorAll('[data-del-exam]').forEach(b => b.onclick = () => {
+    const id = managePlan.exams[+b.dataset.delExam]?.id;
+    readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => x.id !== id);
+    renderPlanEditor();
+  });
+  // Use a past exam again: a new upcoming row with the same subject and topics, ready for new dates
+  box.querySelectorAll('[data-again-exam]').forEach(b => b.onclick = () => {
+    const src = managePlan.exams[+b.dataset.againExam]; if (!src) return;
+    readPlanEditor();
+    const copy = { id: 'e' + Date.now().toString(36), name: src.name || '', start: '', end: null, packId: src.packId || null,
+      subjectId: src.subjectId || null, subjectPackId: src.subjectPackId || null, topicIds: (src.topicIds || []).slice() };
+    managePlan.exams.push(copy);
+    renderPlanEditor();
+    const row = box.querySelector(`.plan-exam-row[data-id="${CSS.escape(copy.id)}"]`);
+    row?.scrollIntoView({ block: 'center' }); row?.querySelector('[data-f="start"]')?.focus();
+    showToast('Copied. Add the new dates, then Save.', 'info');
+  });
+  box.querySelector('[data-past-all]')?.addEventListener('click', () => { readPlanEditor(); managePastAll = true; renderPlanEditor(); });
+  box.querySelector('.plan-past')?.addEventListener('toggle', ev => { managePastOpen = ev.target.open; });
+  box.querySelector('[data-clear-past]')?.addEventListener('click', () => {
+    if (!confirm(`Remove all ${past.length} past exam${past.length === 1 ? '' : 's'} from the list?\n\nThey no longer affect the plan, so nothing else changes. Their results go too. Save to keep the change.`)) return;
+    readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => !examIsPast(x)); renderPlanEditor();
+  });
   // A paper for one subject: fill in the name if it's blank. The pack choice
   // is only for All subjects (a paper's subject already says which pack).
   box.querySelectorAll('select[data-f="subjectId"]').forEach(sel => {
@@ -1329,6 +1415,8 @@ window._openManageModal = function(uid) {
   managePlan = JSON.parse(JSON.stringify(plan0));
   managePlan.exams = Array.isArray(managePlan.exams) ? managePlan.exams : [];
   manageSubjectGroups = null;
+  managePastAll = false; managePastOpen = false;
+  initManageExtras();
   renderPlanEditor();
   loadPlanSubjects(child).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
@@ -1359,11 +1447,12 @@ window._saveChild = async function() {
     rows.forEach(r => r.classList.remove('bad'));
     const badIdx = managePlan.exams.findIndex(e => !e.start && (e.name || e.end));
     if (badIdx >= 0) {
-      rows[badIdx]?.classList.add('bad'); rows[badIdx]?.scrollIntoView({ block: 'center' });
+      const badRow = rows.find(r => r.dataset.id === managePlan.exams[badIdx].id);
+      badRow?.classList.add('bad'); badRow?.scrollIntoView({ block: 'center' });
       showErr('manage-error', `Add the first exam date for "${managePlan.exams[badIdx].name || 'these exams'}", or remove that row.`);
       btn.classList.remove('loading'); return;
     }
-    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null, topicIds: e.subjectId && (e.topicIds || []).length ? e.topicIds : null })) };
+    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null, topicIds: e.subjectId && (e.topicIds || []).length ? e.topicIds : null, result: examIsPast(e) && e.result ? String(e.result).slice(0, 30) : null })) };
     if (managePlan.overrides) plan.overrides = managePlan.overrides;   // keep day-by-day changes
     if (managePlan.reviewsOff) plan.reviewsOff = true;                 // reviews optional (default: required)
     const was = { ...(childrenData[managingChildId] || {}) };
@@ -1374,6 +1463,13 @@ window._saveChild = async function() {
       name, theme: manageTheme, groupIds, packIds, cardLength, plan, remindersAllowed, ...yearUpd,
       groupId: groupIds[0] || null
     });
+    // Weekly goal (saved separately so it's logged with who set it)
+    const wsel = document.getElementById('manage-weekly');
+    if (wsel.value && wsel.value !== wsel.dataset.was) {
+      const me = shellProfile?.name || '';
+      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], Number(wsel.value), { as: 'parent', byName: me, studentName: name });
+      liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), weeklyGoal: childrenData[managingChildId].weeklyGoal, weeklyGoalMin: childrenData[managingChildId].weeklyGoalMin };
+    }
     Object.assign(childrenData[managingChildId] || {}, yearUpd);
     if ((was.remindersAllowed === true) !== remindersAllowed) logEvent('student.edit', { target: name, targetId: managingChildId, detail: remindersAllowed ? 'Allowed reminders' : 'Turned off reminders' });
     const planText = p => `${p?.mode || 'auto'}${p?.reviewsOff ? ' · reviews optional' : ''}${(p?.exams || []).length ? ' · ' + p.exams.map(e => `${e.name} ${e.start}${e.end ? '–' + e.end : ''}`).join('; ') : ''}`;
@@ -1531,13 +1627,9 @@ window._openProgressModal = async function(uid) {
   document.getElementById('stat-level').textContent   = `${current.icon} ${current.level}`;
   document.getElementById('stat-quizzes').textContent = quizCount;
   document.getElementById('stat-avg').textContent     = avgScore !== null ? avgScore+'%' : '—';
-  const liveStreak = currentStreak(profile);
-  document.getElementById('stat-streak').textContent  = liveStreak + (liveStreak === 1 ? ' day' : ' days');
-  const stp = streakStatus(profile);
-  document.getElementById('stat-streak-label').textContent = stp.lapsed
-    ? `Streak ended · best was ${stp.best} day${stp.best === 1 ? '' : 's'}`
-    : (stp.current >= 2 && stp.current >= stp.best ? 'Streak · 🏆 personal best!'
-    : stp.best ? `Streak · best ${stp.best} day${stp.best === 1 ? '' : 's'}` : 'Streak');
+  const wgp = weekInfo(profile);
+  document.getElementById('stat-streak').textContent  = `${wgp.done} of ${wgp.target}`;
+  document.getElementById('stat-streak-label').textContent = `Days this week${wgp.met ? ' · goal hit ✓' : ''} · ${wgp.weekStreak}-week streak (best ${wgp.bestWeekStreak}) · ${wgp.termDays} days ${wgp.termName}`;
   document.getElementById('progress-xp').innerHTML =
     `<strong>${current.name} · ${profile.xp || 0} XP</strong>${next ? `${xpIntoLevel} / ${xpNeeded} to ${next.name}` : 'Top level'}`;
 
@@ -1655,6 +1747,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130i"></script>
+<script src="site.js?v=20261130k"></script>
 </body>
 </html>
