@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201l';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261201l';
-import { mergeReads, siteOf } from './videos.js?v=20261201l';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261201l';
-import { logEvent } from './log.js?v=20261201l';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261201l';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261201l';
+import { db } from './firebase-config.js?v=20261201q';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261201q';
+import { mergeReads, siteOf } from './videos.js?v=20261201q';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261201q';
+import { logEvent } from './log.js?v=20261201q';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261201q';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261201q';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -39,6 +39,8 @@ export function levelOf(context = '') {
   if (/^Driving\b|driving theory|theory test/i.test(c)) return 'driving theory test';
   if (/^Professional\b/.test(c)) return 'professional qualification';
   if (/^University\b/.test(c)) return 'university';
+  // Year 6 / end of primary (England's KS2 SATs): written for 10 and 11 year olds
+  if (/\bKS2\b|\bYear 6\b|\bSATs\b/i.test(c)) return 'Year 6 (KS2 SATs)';
   if (/\bKS3\b/.test(c)) return 'KS3';
   if (/^National 5\b/.test(c)) return 'National 5';
   if (/^Higher\b/.test(c)) return 'SQA Higher';
