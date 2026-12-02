@@ -7,11 +7,16 @@
 // in Manage student → Study plan. Hub: a "How did it go?" card for an exam
 // that finished in the last 3 weeks with no result yet (Not now hides it on
 // this device), and a "Past exams" link on the plan card.
+// Each past exam can also have its marked paper added (paper-insights.js):
+// strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202a';
-import { logEvent } from './log.js?v=20261202a';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202a';
+import { db } from './firebase-config.js?v=20261202q';
+import { logEvent } from './log.js?v=20261202q';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202q';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202q';
+import { examKeyOf } from './paper-insights-core.js?v=20261202q';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202q';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,10 +51,16 @@ function skip(key) { try { localStorage.setItem(SKIP_KEY, JSON.stringify([...ski
 const examKey = e => e.id || `${e.name || ''}|${e.start}`;
 
 // The exam a nudge is for: finished in the last NUDGE_DAYS days, no result, not skipped here
-export function resultToAsk(profile) {
+export function resultToAsk(profile) { return resultsToAsk(profile)[0] || null; }
+// Every exam waiting for a result: finished in the last NUDGE_DAYS days, no result
+// or marked paper yet, not skipped on this device (latest first)
+export function resultsToAsk(profile) {
   const today = londonDay(), from = londonDay(new Date(Date.now() - NUDGE_DAYS * 86400000));
   const sk = skipped();
-  return pastExams(profile).map(x => x.e).find(e => !e.result && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e))) || null;
+  const all = pastExams(profile).map(x => x.e);
+  // A whole-week entry ("Y9 Nov Assessments") isn't asked about when that week's subject papers are in the plan too
+  const covered = e => !e.subjectId && all.some(x => x !== e && x.subjectId && x.start >= e.start && x.start <= lastDay(e));
+  return all.filter(e => !e.result && !insightsFor(profile, e) && !covered(e) && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e)));
 }
 
 // Save one result: re-read the plan first, so a parent's recent changes aren't lost
@@ -70,25 +81,89 @@ async function saveResult(uid, target, value) {
   return plan;
 }
 
-// Hub card (or nothing)
+// "Not now" on the areas-to-work-on card hides it on this device for 3 days
+const FOCUS_SKIP = 'll_focus_skip';
+function focusSkipped(key) { try { return Date.now() - (JSON.parse(localStorage.getItem(FOCUS_SKIP) || '{}')[key] || 0) < 3 * 86400000; } catch { return false; } }
+function skipFocus(key) { try { const o = JSON.parse(localStorage.getItem(FOCUS_SKIP) || '{}'); o[key] = Date.now(); localStorage.setItem(FOCUS_SKIP, JSON.stringify(o)); } catch {} }
+
+// Hub card for a marked test paper: "New result" for its first 3 days, then its
+// areas to work on (until two weeks after it was added)
+function mountFocusCard(el, profile, { preview, uid, toast }) {
+  const fresh = Object.entries(profile.examInsights || {}).map(([key, i]) => ({ key, ...i }))
+    .filter(i => Date.now() - (Number(i.at) || 0) < 3 * 86400000 && !focusSkipped('new:' + i.key)).sort((a, b) => b.at - a.at)[0];
+  if (fresh) {
+    const ex = (profile.plan?.exams || []).find(e => examKeyOf(e) === fresh.key);
+    const res = ex?.result || (fresh.of ? `${fresh.got}/${fresh.of}` : '');
+    const list = l => (l || []).map(t => t.name).slice(0, 3).join(', ');
+    const href = practiseHref(fresh);
+    el.innerHTML = `<div class="next-card" id="new-result">
+      <div class="nc-e">📄</div>
+      <div class="nc-t"><div class="nc-k">New test result${fresh.subject ? ` · ${esc(fresh.subject)}` : ''}</div><div class="nc-h">${esc(fresh.exam || 'Your test')}${res ? `: ${esc(res)}` : ''}</div>
+        <div class="nc-s">${[(fresh.strengths || []).length ? `Going well: ${esc(list(fresh.strengths))}.` : '', (fresh.focus || []).length ? `To work on: ${esc(list(fresh.focus))}.` : ''].filter(Boolean).join(' ') || 'See how it went and what to do next.'}</div></div>
+      ${ex ? '<button class="btn btn-secondary" data-fc="see">See it</button>' : ''}${href ? `<a class="btn btn-primary" href="${esc(href)}">Practise these</a>` : ''}<button class="btn btn-ghost" data-fc="skip">Not now</button>
+    </div>`;
+    el.querySelector('[data-fc="skip"]').onclick = () => { skipFocus('new:' + fresh.key); skipFocus(fresh.key); mountFocusCard(el, profile, { preview, uid, toast }); };
+    el.querySelector('[data-fc="see"]')?.addEventListener('click', () => openPaperInsights({ studentUid: uid, exam: ex, me: uid, adult: false, studentName: profile.name, preview, toast,
+      onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [fresh.key]: ins }; mountFocusCard(el, profile, { preview, uid, toast }); } }));
+    return;
+  }
+  const ins = activeFocus(profile).find(x => !focusSkipped(x.key) && practiseHref(x));
+  if (!ins) { el.innerHTML = ''; return; }
+  const names = focusTopics(ins).map(t => t.name);
+  const done = practisedSince(profile, ins);
+  const until = new Date(ins.focusUntil).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  el.innerHTML = `<div class="next-card" id="focus-nudge">
+    <div class="nc-e">🎯</div>
+    <div class="nc-t"><div class="nc-k">${focusIsGetting(ins) ? 'Nearly there' : 'Areas to work on'} · ${esc(ins.subject || '')}</div><div class="nc-h">From ${esc(ins.exam || 'your test')}: ${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}</div>
+      <div class="nc-s">${done ? `You've practised these ${done === 1 ? 'once' : `${done} times`}. Keep going: they come first in your reviews until ${esc(until)}.` : `A short quiz on just these. They come first in your reviews until ${esc(until)}.`}</div></div>
+    <a class="btn btn-primary" href="${esc(practiseHref(ins))}">Practise these</a><button class="btn btn-secondary" data-fc="skip">Not now</button>
+  </div>`;
+  el.querySelector('[data-fc="skip"]').onclick = () => { skipFocus(ins.key); el.innerHTML = ''; };
+}
+
+// Hub card (or nothing): "How did it go?" for a recent exam, otherwise areas to work on
 export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {} } = {}) {
   if (!el) return;
-  const e = resultToAsk(profile);
-  if (!e) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="next-card" id="result-nudge">
-    <div class="nc-e">📝</div>
-    <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
-      <div class="nc-s">Add your mark or grade if you have it, so you can see how you're getting on. You can add it later too.</div></div>
-    <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
+  // Two slots: a recent test's results (or its areas to work on) first, then "How did it go?"
+  // for another exam, so one doesn't hide the other
+  el.innerHTML = '<div data-slot="paper"></div><div data-slot="ask"></div>';
+  mountFocusCard(el.querySelector('[data-slot="paper"]'), profile, { preview, uid, toast });
+  const slot = el.querySelector('[data-slot="ask"]');
+  const list = resultsToAsk(profile);
+  if (!list.length) return;
+  const reopen = () => mountResultNudge(el, profile, { uid, preview, toast, onSaved });
+  const add = e => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
+    onSaved: p => { profile.plan = p; reopen(); onSaved(p); } });
+  if (list.length === 1) {
+    const e = list[0];
+    slot.innerHTML = `<div class="next-card" id="result-nudge">
+      <div class="nc-e">📝</div>
+      <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
+        <div class="nc-s">Add your mark or grade if you have it, or add the marked paper to see your strengths and what to work on next. You can add it later too.</div></div>
+      <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
+    </div>`;
+    slot.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); reopen(); };
+    slot.querySelector('[data-rn="add"]').onclick = () => add(e);
+    return;
+  }
+  // Several waiting: one card listing them all
+  slot.innerHTML = `<div class="rn-card" id="result-nudge">
+    <div class="rn-head"><span class="rn-e">📝</span><div><div class="nc-k">Exams done</div><div class="nc-h">${list.length} tests waiting for results</div>
+      <div class="nc-s">Add each mark or grade, or the marked paper to see strengths and what to work on next.</div></div></div>
+    <div class="rn-list">${list.map(e => `<div class="rn-row" data-k="${esc(examKey(e))}"><div><strong>${esc(e.name || 'Exams')}</strong><small>${esc(dateText(e))}</small></div>
+      <span><button class="btn btn-primary btn-sm" data-rn="add">Add result</button><button class="btn btn-ghost btn-sm" data-rn="skip" aria-label="Not now for ${esc(e.name || 'this one')}">Not now</button></span></div>`).join('')}</div>
   </div>`;
-  el.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); el.innerHTML = ''; };
-  el.querySelector('[data-rn="add"]').onclick = () => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
-    onSaved: p => { profile.plan = p; mountResultNudge(el, profile, { uid, preview, toast, onSaved }); onSaved(p); } });
+  addCss();
+  slot.querySelectorAll('.rn-row').forEach(row => {
+    const e = list.find(x => examKey(x) === row.dataset.k); if (!e) return;
+    row.querySelector('[data-rn="add"]').onclick = () => add(e);
+    row.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); reopen(); };
+  });
 }
 
 // The Past exams window
 export function openPastExams({ uid, profile, preview = false, toast = () => {}, focus = '', onSaved = () => {} }) {
-  injectWizardStyle(); addCss();
+  injectWizardStyle(); addCss(); addPaperCss();
   document.getElementById('px')?.remove();
   let showAll = false;
   document.body.insertAdjacentHTML('beforeend', `
@@ -102,6 +177,12 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
   const close = () => box.remove();
   box.querySelector('.tw-x').onclick = close;
   box.addEventListener('click', ev => { if (ev.target === box) close(); });
+  // The marked paper: what it showed, or a button to add it
+  const paperHtml = e => {
+    const ins = insightsFor(profile, e), href = practiseHref(ins);
+    if (!ins) return preview ? '' : `<div class="px-paper"><button class="px-link" data-paper>📄 Add the marked paper</button><small>See strengths and areas to work on</small></div>`;
+    return `<div class="px-paper">${insightsLineHtml(ins)}<span class="px-pbtns">${href ? `<a class="btn btn-primary btn-sm" href="${esc(href)}">Practise these</a>` : ''}<button class="px-link" data-paper>See the paper's results</button></span></div>`;
+  };
   const render = () => {
     const past = pastExams(profile);
     const shown = showAll || focus ? past : past.slice(0, 5);
@@ -115,6 +196,7 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
             ${canEdit(e, uid)
               ? `<div class="px-edit"><input maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6" aria-label="How did ${esc(e.name || 'it')} go?"><button class="btn btn-primary btn-sm" data-save>${e.result ? 'Update' : 'Save'}</button></div>`
               : `<div class="px-res"><b>${esc(e.result)}</b> <span>added by ${esc(from)}</span></div>`}
+            ${paperHtml(e)}
           </div>`;
         }).join('')}
         ${past.length > shown.length ? `<button class="px-more" data-all>Show all ${past.length}</button>` : ''}`;
@@ -134,6 +216,12 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
     });
     box.querySelectorAll('.px-edit input').forEach(inp => inp.onkeydown = ev => { if (ev.key === 'Enter') inp.nextElementSibling.click(); });
     box.querySelector('[data-all]')?.addEventListener('click', () => { showAll = true; render(); });
+    box.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => {
+      const k = b.closest('.px-row').dataset.k, e = past.find(x => examKey(x.e) === k)?.e;
+      if (!e) return;
+      openPaperInsights({ studentUid: uid, exam: e, me: uid, adult: false, studentName: profile.name, preview, toast,
+        onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [examKeyOf(e)]: ins }; render(); onSaved(plan); } });
+    });
     const f = box.querySelector('.px-focus input');
     if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); }
   };
@@ -155,6 +243,19 @@ function addCss() {
   .px-edit input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 0.9rem; }
   .px-res { font-size: 0.9rem; }
   .px-res span { color: var(--color-text-muted); font-size: 0.8rem; margin-left: 4px; }
+  .px-paper { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; border-top: 1px dashed var(--color-border); padding-top: 8px; }
+  .px-paper small { color: var(--color-text-muted); font-size: 0.78rem; }
+  .px-paper .pi-line { flex: 1 1 100%; margin: 0; }
+  .px-pbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .px-link { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 2px 0; font-size: 0.86rem; }
+  .rn-card { background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: var(--radius-card, 16px); padding: 16px 18px; margin-bottom: var(--space-lg, 24px); }
+  .rn-card .nc-k { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); }
+  .rn-card .nc-h { font-family: var(--font-ui); font-weight: 700; font-size: 1.1rem; }
+  .rn-card .nc-s { color: var(--color-text-muted); font-size: 0.85rem; }
+  .rn-head { display: flex; gap: 12px; align-items: flex-start; } .rn-e { font-size: 1.5rem; }
+  .rn-list { margin-top: 10px; display: flex; flex-direction: column; }
+  .rn-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
+  .rn-row small { display: block; color: var(--color-text-muted); font-size: 0.78rem; } .rn-row > span { display: flex; gap: 6px; }
   .px-more { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 0.88rem; }
   `;
   document.head.appendChild(s);

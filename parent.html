@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261202a"></script>
+  <script src="dev-flag.js?v=20261202q"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261202a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202q">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202q">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202q">
+  <link rel="manifest" href="manifest.webmanifest?v=20261202q">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261202a">
-  <script src="icons.js?v=20261202a"></script>
-  <link rel="stylesheet" href="stats.css?v=20261202a">
+  <link rel="stylesheet" href="theme.css?v=20261202q">
+  <script src="icons.js?v=20261202q"></script>
+  <link rel="stylesheet" href="stats.css?v=20261202q">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -48,6 +48,8 @@
     .pep-result input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 0.88rem; }
     .pep-result .pep-by { display: block; font-size: 0.75rem; color: var(--color-text-muted); margin-top: 3px; }
     .pep-acts { display: flex; gap: 6px; }
+    .plan-exam-past .pep-paper { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .pep-paper .pi-line { flex: 1 1 100%; margin: 0; }
     .pep-acts .btn { padding: 7px 12px; font-size: 0.82rem; }
     .pep-foot { display: flex; gap: 16px; justify-content: flex-end; padding-top: 6px; }
     .pep-link { background: none; border: none; padding: 0; cursor: pointer; color: var(--color-primary); font-weight: 600; font-size: 0.82rem; }
@@ -207,6 +209,17 @@
     .progress-xp { margin-left: auto; text-align: right; font-family: var(--font-ui); font-size: 0.8rem; color: var(--color-text-muted); }
     .progress-xp strong { display: block; font-family: var(--font-heading); font-size: 1rem; color: var(--color-text); }
     .session-types { font-size: 0.72rem; color: var(--color-text-muted); }
+    .child-test { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; font: inherit; cursor: pointer; margin: 0 0 var(--space-md);
+      background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent); border-radius: 12px; padding: 9px 12px; color: var(--color-text); }
+    .child-test:hover { border-color: var(--color-primary); }
+    .child-test .ct-k { grid-column: 1 / -1; font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); }
+    .child-test .ct-main { font-size: 0.9rem; min-width: 0; } .child-test .ct-sub { font-size: 0.78rem; color: var(--color-text-muted); align-self: center; white-space: nowrap; }
+    .child-test .ct-delta { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
+    .child-test .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-test .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
+    .home-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+    .home-tests:not(:empty) { margin: 0 0 var(--space-lg); }
+    .home-tests .child-test { margin: 0; padding: 12px 14px; }
+    .home-tests .child-test .ct-main { font-size: 1rem; }
     .child-week { font-family: var(--font-ui); font-size: 0.78rem; color: var(--color-text-muted); margin: -4px 0 var(--space-md); display: flex; gap: var(--space-md); flex-wrap: wrap; }
     .child-week strong { color: var(--color-text); }
     .progress-header-info { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-border); }
@@ -259,7 +272,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261202a">
+  <link rel="stylesheet" href="ui.css?v=20261202q">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -288,6 +301,7 @@
       </div>
     </div>
     <div class="home-tiles" id="home-tiles"></div>
+    <div class="home-tests" id="home-tests"></div>
     <div class="home-grid">
       <div class="home-card">
         <h3><i data-icon="circle-alert"></i> Needs your attention</h3>
@@ -516,6 +530,7 @@
     </div>
     <div class="plan-week" id="progress-plan"></div>
     <div class="progress-tabs">
+      <button class="progress-tab" data-jump="tests" id="ptab-tests" hidden><i data-icon="file-text"></i> Tests</button>
       <button class="progress-tab" data-jump="goals"><i data-icon="target"></i> Goals</button>
       <button class="progress-tab" data-jump="time"><i data-icon="clock"></i> Time</button>
       <button class="progress-tab" data-jump="subjects"><i data-icon="library"></i> By subject</button>
@@ -586,36 +601,38 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261202a';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261202a';
-import { openAddTest } from './add-test.js?v=20261202a';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202a';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261202a';
-import { showPlusUpsell } from './plus.js?v=20261202a';
-import { marksFullThisWeek } from './marks.js?v=20261202a';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261202a';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261202a';
-import { sendStudentSetup } from './mail.js?v=20261202a';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261202a';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261202a';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261202a';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261202a';
-import { logEvent } from './log.js?v=20261202a';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261202a';
-import { openInviteDialog } from './invite.js?v=20261202a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261202a';
-import { freshenNames } from './fresh-names.js?v=20261202a';
-import { dueEntries, scheduledCount } from './srs.js?v=20261202a';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261202a';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261202a';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261202a';
-import { openPaper } from './paper.js?v=20261202a';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261202a';
-import { openDeleteAccount } from './account.js?v=20261202a';
-import { openPasswordHelp } from './password-help.js?v=20261202a';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261202a';
-import { workerAction } from './ai.js?v=20261202a';
-import { mountCalendar } from './calendar.js?v=20261202a';
+import { auth, db } from './firebase-config.js?v=20261202q';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261202q';
+import { openAddTest } from './add-test.js?v=20261202q';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202q';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261202q';
+import { showPlusUpsell } from './plus.js?v=20261202q';
+import { marksFullThisWeek } from './marks.js?v=20261202q';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261202q';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261202q';
+import { sendStudentSetup } from './mail.js?v=20261202q';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261202q';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261202q';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261202q';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261202q';
+import { logEvent } from './log.js?v=20261202q';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261202q';
+import { openInviteDialog } from './invite.js?v=20261202q';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261202q';
+import { freshenNames } from './fresh-names.js?v=20261202q';
+import { dueEntries, scheduledCount } from './srs.js?v=20261202q';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261202q';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261202q';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261202q';
+import { openPaper } from './paper.js?v=20261202q';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261202q';
+import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261202q';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261202q';
+import { openDeleteAccount } from './account.js?v=20261202q';
+import { openPasswordHelp } from './password-help.js?v=20261202q';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261202q';
+import { workerAction } from './ai.js?v=20261202q';
+import { mountCalendar } from './calendar.js?v=20261202q';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -651,7 +668,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261202a').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261202q').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -859,7 +876,7 @@ async function refreshFromChildRecords() {
     records[id] = p;
     syncMyChildPlus(parentUid, shellProfile, id, p);   // my Plus covers my students
     const keep = ['name', 'email', 'theme', 'groupIds', 'groupId', 'packIds', 'currentPackId', 'myPackId', 'sessions', 'streak', 'bestStreak', 'plan', 'planGoals', 'shields', 'streakRepair', 'lastRepairDay', 'lastShieldUsed', 'lastRevisionDate', 'lastActiveAt', 'xp', 'level',
-                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin'];
+                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin', 'examInsights'];
     const fresh = {};
     keep.forEach(k => { if (p[k] !== undefined) fresh[k] = p[k]; });
     liveStats[id] = fresh;
@@ -937,6 +954,10 @@ function renderHome() {
     wk.innerHTML = '';
     return;
   }
+
+  // ── Latest tests (one per student, if recent or still being worked on) ──
+  const testsEl = document.getElementById('home-tests');
+  if (testsEl) testsEl.innerHTML = kids.map(k => latestTestHtml(k, k.uid, true)).join('');
 
   // ── At a glance ──
   const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), wg: weekInfo(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
@@ -1064,6 +1085,26 @@ window.toggleMore = btn => {
 };
 document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) closeMores(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMores(); });
+// The newest test on a student's card (last 30 days, or still being worked on): opens its marked paper
+function latestTestHtml(child, uid, withName = false) {
+  const t = latestTest(child); if (!t) return '';
+  const i = t.ins, nFocus = (i?.focus || []).length, nGet = (i?.getting || []).length;
+  const res = t.e.result || (i && i.of ? `${i.got}/${i.of}` : '');
+  return `<button type="button" class="child-test" data-test-uid="${esc(uid)}" data-test-key="${esc(t.key)}">
+    <span class="ct-k">📄 ${withName ? `${esc((child.name || 'Student').split(' ')[0])}'s latest test` : 'Latest test'}</span>
+    <span class="ct-main"><strong>${esc(t.e.name || 'Test')}</strong>${res ? ` · ${esc(res)}` : ''}${t.delta !== null ? ` <span class="ct-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}%</span>` : ''}</span>
+    <span class="ct-sub">${i ? (nFocus ? `${nFocus} to work on${Number(i.focusUntil) > Date.now() ? ', in focus' : ''}` : nGet ? `${nGet} getting there${Number(i.focusUntil) > Date.now() ? ', in focus' : ''}` : (i.strengths || []).length ? 'All going well' : 'See the paper') : 'Add the marked paper'} ›</span>
+  </button>`;
+}
+function openTestFrom(btn) {
+  const uid = btn.dataset.testUid, child = childrenData[uid]; if (!child) return;
+  const ex = (child.plan?.exams || []).find(e => examKeyOf(e) === btn.dataset.testKey); if (!ex) return;
+  addPaperInsightsCss();
+  openPaperInsights({ studentUid: uid, exam: ex, me: parentUid, adult: true, studentName: child.name || '', toast: showToast,
+    onSaved: (plan, ins) => { child.plan = plan; child.examInsights = { ...(child.examInsights || {}), [examKeyOf(ex)]: ins };
+      liveStats[uid] = { ...(liveStats[uid] || {}), plan, examInsights: child.examInsights }; renderChildren(); } });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest?.('.child-test'); if (b) openTestFrom(b); });
 function renderChildren() {
   renderHome();
   const grid  = document.getElementById('children-grid');
@@ -1128,6 +1169,7 @@ function renderChildren() {
           ${scheduledCount(child) ? `<span><i data-icon="repeat"></i> Review due <strong>${dueEntries(child).length}</strong></span>` : ''}
           <span>🗓️ Weekly goal <strong>${wgc.pending ? `${wgc.target} → ${wgc.pending.days}` : wgc.target} day${(wgc.pending ? wgc.pending.days : wgc.target) === 1 ? '' : 's'}</strong>${wgc.paused ? ' · paused this week' : wgc.upcomingPauses.length ? ` · paused ${esc(wgc.upcomingPauses.map(pauseWeekText).join(', '))}` : ''}</span>
         </div>
+        ${latestTestHtml(child, uid)}
       </div>
       <div class="child-card-actions">
         <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
@@ -1467,7 +1509,8 @@ let managePlan = { mode: 'auto', exams: [] };
 let manageResultsWas = {};   // past exam results when Manage opened, by exam id (to spot a student's newer result)
 let manageSubjectGroups = null;
 let managePastAll = false;        // show every past exam, not just the latest 5
-let managePastOpen = false;       // the Past exams list is open   // the student's subjects, by pack, for exam papers
+let managePastOpen = false;       // the Past exams list is open
+let manageInsights = {};          // the student's marked-paper results (users.examInsights), by exam key   // the student's subjects, by pack, for exam papers
 // Read the exam rows straight from the screen (each row carries its exam's id)
 function readPlanEditor() {
   managePlan.mode = document.getElementById('manage-plan-mode').value;
@@ -1557,6 +1600,7 @@ function renderPlanEditor() {
   const past = managePlan.exams.map((e, i) => ({ e, i })).filter(x => examIsPast(x.e)).sort((a, b) => ((b.e.end || b.e.start) > (a.e.end || a.e.start) ? 1 : -1));
   const pastShown = managePastAll ? past : past.slice(0, 5);
   const subjName = e => { for (const g of manageSubjectGroups || []) { const x = g.subjects.find(y => y.id === e.subjectId); if (x) return x.name; } return ''; };
+  if (past.length) addPaperInsightsCss();
   const pastHtml = past.length ? `<details class="plan-past"${managePastOpen ? ' open' : ''}>
       <summary>Past exams (${past.length})</summary>
       <p class="form-hint" style="margin:6px 0 8px">These no longer affect the plan. Add how it went, or use one again for the next time.</p>
@@ -1564,6 +1608,7 @@ function renderPlanEditor() {
         <div class="pep-main"><span class="pep-done">Done</span> <strong>${esc(e.name || 'Exams')}</strong>${e.subjectId && subjName(e) && subjName(e) !== e.name ? ` <span class="pep-sub">${esc(subjName(e))}</span>` : ''}<small>${examDates(e)}${(e.topicIds || []).length ? ` · ${e.topicIds.length} topic${e.topicIds.length === 1 ? '' : 's'}` : ''}</small></div>
         <div class="pep-result"><label>How did it go? <span class="muted" style="font-weight:400">(optional)</span></label><input data-f="result" maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6">${e.result && e.resultBy && e.resultBy === managingChildId ? `<small class="pep-by">Added by ${esc((childrenData[managingChildId]?.name || 'them').split(' ')[0])}</small>` : ''}</div>
         <div class="pep-acts"><button type="button" class="btn btn-secondary" data-again-exam="${i}">Use again</button><button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove ${esc(e.name || 'these exams')}"><i data-icon="trash-2"></i></button></div>
+        <div class="pep-paper">${insightsLineHtml(manageInsights[examKeyOf(e)])}<button type="button" class="pep-link" data-paper-exam="${i}">📄 ${manageInsights[examKeyOf(e)] ? 'See the marked paper' : 'Add the marked paper'}</button></div>
       </div>`).join('')}
       <div class="pep-foot">${past.length > pastShown.length ? `<button type="button" class="pep-link" data-past-all>Show all ${past.length}</button>` : ''}<button type="button" class="pep-link" data-clear-past>Clear past exams</button></div>
     </details>` : '';
@@ -1581,6 +1626,23 @@ function renderPlanEditor() {
     const id = managePlan.exams[+b.dataset.delExam]?.id;
     readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => x.id !== id);
     renderPlanEditor();
+  });
+  // A past exam's marked paper: strengths and areas to work on (saved straight away, not with Save)
+  box.querySelectorAll('[data-paper-exam]').forEach(b => b.onclick = () => {
+    const ex = managePlan.exams[+b.dataset.paperExam]; if (!ex) return;
+    readPlanEditor();
+    const sid = managingChildId;
+    addPaperInsightsCss();
+    openPaperInsights({ studentUid: sid, exam: ex, me: parentUid, adult: true, studentName: childrenData[sid]?.name || '', toast: showToast,
+      onSaved: (plan, ins) => {
+        if (managingChildId !== sid) return;
+        manageInsights = { ...manageInsights, [examKeyOf(ex)]: ins };
+        // Keep the saved result in the open window, so Save doesn't undo it
+        readPlanEditor();
+        const f = (plan.exams || []).find(x => x && x.id && x.id === ex.id);
+        if (f) { managePlan.exams = managePlan.exams.map(x => x.id === f.id ? { ...x, result: f.result || null, resultBy: f.resultBy || null, resultAt: f.resultAt || null } : x); manageResultsWas[f.id] = f.result || null; }
+        renderPlanEditor();
+      } });
   });
   // Use a past exam again: a new upcoming row with the same subject and topics, ready for new dates
   box.querySelectorAll('[data-again-exam]').forEach(b => b.onclick = () => {
@@ -1683,8 +1745,11 @@ window._openManageModal = function(uid, tab = 'packs') {
   manageResultsWas = Object.fromEntries(managePlan.exams.filter(e => e && e.id).map(e => [e.id, e.result || null]));
   manageSubjectGroups = null;
   managePastAll = false; managePastOpen = false;
+  manageInsights = {};
   initManageExtras();
   renderPlanEditor();
+  // Marked papers added to past exams (on the student's own record)
+  getDoc(doc(db, 'users', uid)).then(sn => { if (managingChildId !== uid) return; manageInsights = sn.data()?.examInsights || {}; if (Object.keys(manageInsights).length) { readPlanEditor(); renderPlanEditor(); } }).catch(() => {});
   loadPlanSubjects(child, { content: false }).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
   document.getElementById('btn-manage-add-test').onclick = () => { closeModal('modal-manage'); openAddTestFor(uid); };
@@ -1921,7 +1986,10 @@ window._openProgressModal = async function(uid) {
 
   // Same goals, time, subject and badge views the child sees on their hub
   document.getElementById('progress-stats-root').innerHTML = statsSectionsHtml();
-  renderStats(profile, { goalLimit: 4 });
+  renderStats(profile, { goalLimit: 4, paper: { studentUid: uid, me: parentUid, adult: true, toast: showToast } });
+  // Tests: first in the jump links when there are any (renderStats shows the section)
+  const tSec = document.getElementById('tests'), tBtn = document.getElementById('ptab-tests');
+  if (tBtn) tBtn.hidden = !tSec || tSec.hidden;
 
   const typeNames = { mcq:'Multiple choice', tf:'True/false', fill:'Fill blank', match:'Match pairs', short:'Written' };
   const list = document.getElementById('sessions-list');
@@ -2078,6 +2146,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261202a"></script>
+<script src="site.js?v=20261202q"></script>
 </body>
 </html>
