@@ -6,11 +6,13 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207c';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207c';
-import { awardXp, BADGES } from './gamification.js?v=20261207c';
-import { askClaude, jsonOf } from './ai.js?v=20261207c';
-import { showBadgePops } from './badge-pop.js?v=20261207c';
+import { db } from './firebase-config.js?v=20261207k';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207k';
+import { awardXp, BADGES } from './gamification.js?v=20261207k';
+import { askClaude, jsonOf } from './ai.js?v=20261207k';
+import { showBadgePops } from './badge-pop.js?v=20261207k';
+import { studentFor } from './level-of.js?v=20261207k';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261207k';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -188,7 +190,7 @@ async function getNote(topic, p, id, force = false) {
     if (snap?.exists()) return snap.data();
   }
   const siblings = flatPoints(topic).filter(x => x !== p && !(x.term === p.term && x.group === p.group)).slice(0, 30).map(x => `- ${x.term}: ${x.explanation}`).join('\n');
-  const prompt = `You are a friendly, accurate GCSE tutor in the UK helping a student aged 13 to 16 learn one point from their revision notes.
+  const prompt = `You are a friendly, accurate tutor in the UK helping a ${studentFor(ctx.level)} learn one point from their revision notes.
 
 Subject: ${ctx.subjectName}
 Topic: ${topic.name}${p.group ? `\nSection: ${p.group}` : ''}
@@ -198,7 +200,7 @@ What their notes say: ${p.explanation}
 Other points in this topic (for context only):
 ${siblings || '(none)'}
 
-Write a short lesson on this one point. Use British English and plain, encouraging language. Stay at GCSE level and consistent with their notes. Do not invent statistics, dates or case-study details you are not sure of; if in doubt, keep it general.
+Write a short lesson on this one point. Use British English and plain, encouraging language. Stay at ${ctx.level || 'GCSE'} level and consistent with their notes. Do not invent statistics, dates or case-study details you are not sure of; if in doubt, keep it general.
 
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"simple":"2 to 3 sentences explaining it simply","keyFacts":["3 to 5 short facts worth remembering"],"example":"one concrete example or well-known case study, 1 to 2 sentences","mistake":"one common misconception and the correct idea, 1 sentence","examTip":"how this tends to come up in exams and what to include, 1 to 2 sentences","check":{"question":"one quick question to test understanding","answer":"the answer in 1 sentence"}}`;
@@ -237,6 +239,28 @@ async function toggleLearned() {
     if (allDone && on) showToast(`Topic complete: you've learnt every point in ${topic.name}!`, 'success');
     if (on) celebrate(await awardXp(ctx.user.uid, 'learn'));
   } catch (e) { /* not critical */ }
+}
+
+// Mark a point learnt without the panel (a flashcard answered "Got it"). Only ever adds.
+export async function markLearned(topic, term, group = null) {
+  const list = flatPoints(topic);
+  const p = list.find(x => x.term === term && (group === null || x.group === group)) || list.find(x => x.term === term);
+  if (!p) return false;
+  const id = pointKey(topic, p);
+  const set = learned[topic.id] = learned[topic.id] || new Set();
+  if (set.has(id)) return false;
+  set.add(id);
+  document.dispatchEvent(new CustomEvent('learn:changed', { detail: { topicId: topic.id } }));
+  if (isPreview() || !isStudent(ctx?.profile) || !ctx?.user?.uid) return true;
+  const allDone = list.every(x => set.has(pointKey(topic, x)));
+  try {
+    await updateDoc(doc(db, 'users', ctx.user.uid), {
+      [`learned.${topic.id}`]: arrayUnion(id),
+      ...(allDone ? { topicsCompleted: arrayUnion(topic.id) } : {}),
+    });
+    if (allDone) showToast(`Topic complete: you've learnt every point in ${topic.name}!`, 'success');
+  } catch (e) { /* not critical */ }
+  return true;
 }
 
 // Tell the student about any badges they've just earned
@@ -301,7 +325,7 @@ async function makeCheatSheet(topic) {
     }).join('\n');
   }
   if (!source) throw new Error('No content for this topic yet');
-  const prompt = `You are making a one-page revision cheat sheet for a UK GCSE student (aged 13 to 16).
+  const prompt = `You are making a one-page revision cheat sheet for a ${studentFor(ctx.level)}.
 
 Subject: ${ctx.subjectName}
 Topic: ${topic.name}
@@ -309,7 +333,7 @@ Topic: ${topic.name}
 Their revision notes:
 ${source}
 
-Make a concise, accurate cheat sheet using only GCSE-level content consistent with these notes. British English. Short phrases, not paragraphs. Do not invent statistics or case-study details you are not sure of.
+Make a concise, accurate cheat sheet using only ${ctx.level || 'GCSE'}-level content consistent with these notes. British English. Short phrases, not paragraphs. Do not invent statistics or case-study details you are not sure of.
 
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"summary":"the big idea of the topic in 1 to 2 sentences","sections":[{"heading":"section name","points":["short must-know fact"]}],"keyTerms":[{"term":"word","definition":"short definition"}],"remember":["1 to 3 memory aids or must-remember lines"],"examTips":["2 to 4 exam tips"],"mistakes":["2 to 3 common mistakes to avoid"]}
@@ -317,6 +341,13 @@ Use 2 to 5 sections with 3 to 6 points each, and 4 to 10 key terms.`;
   const sheet = await askAi(prompt, 3000);
   sheet.createdAt = Date.now();
   return sheet;
+}
+
+// Printed sheets say whose they are and when: "Abi · 7 Dec 2026" (students only)
+function sheetFor() {
+  const first = isStudent(ctx?.profile) ? String(ctx.profile.name || '').trim().split(/\s+/)[0] : '';
+  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return first ? `${first} · ${day}` : day;
 }
 
 function cheatSheetHtml(topic, s) {
@@ -344,7 +375,11 @@ function cheatSheetHtml(topic, s) {
       ${s.examTips?.length ? `<section class="cs-box cs-tips"><h3><i data-icon="graduation-cap"></i> Exam tips</h3><ul>${li(s.examTips)}</ul></section>` : ''}
       ${s.mistakes?.length ? `<section class="cs-box cs-mistakes"><h3><i data-icon="triangle-alert"></i> Avoid</h3><ul>${li(s.mistakes)}</ul></section>` : ''}
     </div>
-    <p class="cs-foot">Made by AI from your revision notes. Check anything that doesn't match what you've been taught.</p>
+    <footer class="cs-foot">
+      <span class="cs-note">Made by AI from your revision notes. Check anything that doesn't match what you've been taught.</span>
+      <span class="cs-who print-only">${esc(sheetFor())}</span>
+      <span class="cs-brand">${CS_LOGO}<span>Lobe Limpet · lobelimpet.com</span></span>
+    </footer>
   </article>`;
 }
 
@@ -374,7 +409,11 @@ const PRINT_CSS = `
   .cs-terms dd { display: inline; font-size: 9.5pt; }
   .cs-remember { background: ACCENT_SOFT; }
   .cs-tips h3 { color: #15803d; } .cs-mistakes h3 { color: #b45309; }
-  .cs-foot { font-size: 8pt; color: #666; margin-top: 6px; }
+  .cs-foot { display: flex; align-items: center; gap: 12px; font-size: 8pt; color: #666; margin-top: 6px; }
+  .cs-note { flex: 1; }
+  .cs-who { white-space: nowrap; }
+  .cs-brand { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #777; }
+  .cs-logo { width: 14px; height: 14px; }
   .print-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
   .print-bar button { font: 600 14px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
   .print-bar button.primary { background: ACCENT; border-color: ACCENT; color: #fff; }

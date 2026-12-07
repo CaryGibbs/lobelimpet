@@ -11,12 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207c';
-import { logEvent } from './log.js?v=20261207c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207c';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261207c';
-import { examKeyOf } from './paper-insights-core.js?v=20261207c';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261207c';
+import { db } from './firebase-config.js?v=20261207k';
+import { logEvent } from './log.js?v=20261207k';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207k';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261207k';
+import { examKeyOf } from './paper-insights-core.js?v=20261207k';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261207k';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -88,7 +88,7 @@ function skipFocus(key) { try { const o = JSON.parse(localStorage.getItem(FOCUS_
 
 // Hub card for a marked test paper: "New result" for its first 3 days, then its
 // areas to work on (until two weeks after it was added)
-function mountFocusCard(el, profile, { preview, uid, toast }) {
+function mountFocusCard(el, profile, { preview, uid, toast, noFocus = false }) {
   const fresh = Object.entries(profile.examInsights || {}).map(([key, i]) => ({ key, ...i }))
     .filter(i => Date.now() - (Number(i.at) || 0) < 3 * 86400000 && !focusSkipped('new:' + i.key)).sort((a, b) => b.at - a.at)[0];
   if (fresh) {
@@ -100,14 +100,15 @@ function mountFocusCard(el, profile, { preview, uid, toast }) {
       <div class="nc-e">📄</div>
       <div class="nc-t"><div class="nc-k">New test result${fresh.subject ? ` · ${esc(fresh.subject)}` : ''}</div><div class="nc-h">${esc(fresh.exam || 'Your test')}${res ? `: ${esc(res)}` : ''}</div>
         <div class="nc-s">${[(fresh.strengths || []).length ? `Going well: ${esc(list(fresh.strengths))}.` : '', (fresh.focus || []).length ? `To work on: ${esc(list(fresh.focus))}.` : ''].filter(Boolean).join(' ') || 'See how it went and what to do next.'}</div></div>
-      ${ex ? '<button class="btn btn-secondary" data-fc="see">See it</button>' : ''}${href ? `<a class="btn btn-primary" href="${esc(href)}">Practise these</a>` : ''}<button class="btn btn-ghost" data-fc="skip">Not now</button>
+      ${ex ? `<button class="btn ${noFocus ? 'btn-primary' : 'btn-secondary'}" data-fc="see">See it</button>` : ''}${href && !noFocus ? `<a class="btn btn-primary" href="${esc(href)}">Practise these</a>` : ''}<button class="btn btn-ghost" data-fc="skip">Not now</button>
     </div>`;
-    el.querySelector('[data-fc="skip"]').onclick = () => { skipFocus('new:' + fresh.key); skipFocus(fresh.key); mountFocusCard(el, profile, { preview, uid, toast }); };
+    el.querySelector('[data-fc="skip"]').onclick = () => { skipFocus('new:' + fresh.key); skipFocus(fresh.key); mountFocusCard(el, profile, { preview, uid, toast, noFocus }); };
     el.querySelector('[data-fc="see"]')?.addEventListener('click', () => openPaperInsights({ studentUid: uid, exam: ex, me: uid, adult: false, studentName: profile.name, preview, toast,
-      onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [fresh.key]: ins }; mountFocusCard(el, profile, { preview, uid, toast }); } }));
+      onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [fresh.key]: ins }; mountFocusCard(el, profile, { preview, uid, toast, noFocus }); } }));
     return;
   }
-  const ins = activeFocus(profile).find(x => !focusSkipped(x.key) && practiseHref(x));
+  // (Today's plan on the hub has its own step for these: noFocus)
+  const ins = noFocus ? null : activeFocus(profile).find(x => !focusSkipped(x.key) && practiseHref(x));
   if (!ins) { el.innerHTML = ''; return; }
   const names = focusTopics(ins).map(t => t.name);
   const done = practisedSince(profile, ins);
@@ -122,16 +123,16 @@ function mountFocusCard(el, profile, { preview, uid, toast }) {
 }
 
 // Hub card (or nothing): "How did it go?" for a recent exam, otherwise areas to work on
-export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {} } = {}) {
+export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {}, noFocus = false } = {}) {
   if (!el) return;
   // Two slots: a recent test's results (or its areas to work on) first, then "How did it go?"
   // for another exam, so one doesn't hide the other
   el.innerHTML = '<div data-slot="paper"></div><div data-slot="ask"></div>';
-  mountFocusCard(el.querySelector('[data-slot="paper"]'), profile, { preview, uid, toast });
+  mountFocusCard(el.querySelector('[data-slot="paper"]'), profile, { preview, uid, toast, noFocus });
   const slot = el.querySelector('[data-slot="ask"]');
   const list = resultsToAsk(profile);
   if (!list.length) return;
-  const reopen = () => mountResultNudge(el, profile, { uid, preview, toast, onSaved });
+  const reopen = () => mountResultNudge(el, profile, { uid, preview, toast, onSaved, noFocus });
   const add = e => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
     onSaved: p => { profile.plan = p; reopen(); onSaved(p); } });
   if (list.length === 1) {
