@@ -8,6 +8,8 @@ rules_version = '2';
 //   Parents: their own students (parentUid / guardianIds on the student).
 //   Teachers: students in their classes (teacherIds on the student).
 //   Students: their own record.
+//   Other adults' records: only adults linked through a student
+//   (users.linkedAdults, kept by the AI Worker), e.g. co-parents.
 //   Revision packs (content/{pack}):
 //     Official packs (made by admins): any signed-in user can read; admins write.
 //     Own packs (ownerUid, visibility 'private'): made by parents and teachers
@@ -52,6 +54,9 @@ rules_version = '2';
 //   Friend's codes: referralCodes / referrals / referralCoupons, written by
 //   the Worker; users.ambassador and users.refCode only by admins and the Worker.
 //
+// Record ids: new packs, subjects, topics, questions, notes, classes and
+// shared sets must have plain ids (safeId), added Dec 2026.
+//
 // ROLLBACK: if anything stops working, paste the previous rules back
 // in the Firebase console (Firestore Database > Rules) and Publish.
 // ============================================================
@@ -77,6 +82,11 @@ service cloud.firestore {
     function guardianOf(d) { return d.get('parentUid', '') == me() || me() in d.get('guardianIds', []); }
     function teacherOf(d) { return me() in d.get('teacherIds', []); }
     function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // New records the app makes have plain ids (letters, digits, - and _).
+    // Ids end up in pages (links, data- attributes), so nobody can create one
+    // with quotes or other characters by writing to the database directly.
+    function safeId(id) { return id is string && id.matches('[A-Za-z0-9_-]{1,128}'); }
+    function newIdOK(id) { return request.method != 'create' || safeId(id); }
 
     // A valid, unused, unexpired invite for my email (for admin roles, or
     // to become a guardian of the students it lists)
@@ -151,7 +161,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -162,7 +172,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -184,7 +194,8 @@ service cloud.firestore {
                                       'ageBand', 'trialEnds', 'parentConfirmedAt',      // under-16s can't remove the parent requirement
                                       'remindersAllowed',                               // a parent allows reminders
                                       'weeklyGoalMin',                                  // a parent's minimum weekly goal
-                                      'deleted'])                                       // Recently deleted: the Worker only
+                                      'deleted',                                        // Recently deleted: the Worker only
+                                      'linkedAdults'])                                  // who may read my record: the Worker only
           && accountNoOK()
           && !gainsPlus()
           && teacherIdsUpdateOK()
@@ -192,7 +203,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian
       function inviteGuardianOK() {
@@ -215,10 +226,14 @@ service cloud.firestore {
         let mine = userDoc(me());
         return id == mine.get('parentUid', '') || id in mine.get('guardianIds', []) || id in mine.get('teacherIds', []);
       }
+      // Another adult's record: only adults linked through a student (co-parents,
+      // teachers of the same student), listed in linkedAdults by the AI Worker.
+      // Until the Worker has made someone's list, any adult can read it (as before).
+      function adultLinked(d) { return !('linkedAdults' in d) || me() in d.linkedAdults; }
       allow get: if signedIn() && (
         me() == uid || isAdmin() || guardianOf(resource.data) || teacherOf(resource.data)
         || (isAdult(resource.data) && exists(/databases/$(database)/documents/users/$(me()))
-            && (isAdult(userDoc(me())) || linkedToMe(uid))));
+            && ((isAdult(userDoc(me())) && adultLinked(resource.data)) || linkedToMe(uid))));
       allow list: if isAdmin();
 
       allow create: if signedIn() && (
@@ -263,7 +278,7 @@ service cloud.firestore {
       match /classes/{cid} {
         allow get: if true;
         allow list: if signedIn() && (me() == uid || isAdmin());
-        allow write: if signedIn() && (me() == uid || isAdmin());
+        allow write: if signedIn() && (me() == uid || isAdmin()) && newIdOK(cid);
 
         match /students/{sid} {
           allow read: if signedIn() && (me() == uid || me() == sid || isAdmin());
@@ -279,7 +294,7 @@ service cloud.firestore {
           function member() { return exists(/databases/$(database)/documents/users/$(uid)/classes/$(cid)/students/$(me())); }
           function validShare() {
             return request.resource.data.ownerUid == me()
-              && setId.matches(me() + '_.+')
+              && setId.matches(me() + '_[A-Za-z0-9_-]{1,128}')
               && request.resource.data.cards is list && request.resource.data.cards.size() <= 300
               && request.resource.data.name is string && request.resource.data.name.size() <= 120;
           }
@@ -431,10 +446,10 @@ service cloud.firestore {
         || resource.data.ownerUid == me());
       // Parents and teachers make private packs of their own; students make
       // one for their own flashcard sets (cards.html)
-      allow create: if isAdmin() || (signedIn()
+      allow create: if safeId(p) && (isAdmin() || (signedIn()
         && (hasRole(userDoc(me()), 'parent') || hasRole(userDoc(me()), 'teacher') || hasRole(userDoc(me()), 'student'))
         && request.resource.data.ownerUid == me()
-        && request.resource.data.visibility == 'private');
+        && request.resource.data.visibility == 'private'));
       allow update: if isAdmin() || ownerEditOK();
       allow delete: if isAdmin() || ownsPack(resource.data);
 
@@ -443,14 +458,19 @@ service cloud.firestore {
       // can need Plus: see topicOpen.
       match /subjects/{s} {
         allow read: if canReadPack(packDoc(p), p);
-        allow write: if canWriteInPack(p);
+        allow write: if canWriteInPack(p) && newIdOK(s);
 
         match /topics/{t} {
           allow read: if canReadPack(packDoc(p), p);
-          allow write: if canWriteInPack(p);
+          allow write: if canWriteInPack(p) && newIdOK(t);
 
-          // Questions, notes and anything else inside a topic
-          match /{sub}/{rest=**} {
+          // Questions, notes and anything else inside a topic (new
+          // questions and notes need plain ids; anything deeper is unchecked)
+          match /{sub}/{d} {
+            allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
+            allow write: if canWriteInPack(p) && newIdOK(d);
+          }
+          match /{sub}/{d}/{deeper}/{rest=**} {   // {rest=**} can match nothing, so name one more level
             allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
             allow write: if canWriteInPack(p);
           }
@@ -468,11 +488,23 @@ service cloud.firestore {
       }
     }
     // Students can save AI-made cheat sheets, short answers and point notes
-    // (shared with everyone using the pack, so they're only made once)
+    // (shared with everyone using the pack, so they're only made once).
+    // Readers can only fill a gap: a cheat sheet when there isn't one, and new
+    // short answers; changing or clearing them is for the pack's owner and
+    // admins (Rewrite), so nobody can overwrite what everyone else sees.
+    function onlyAddsAnswers() {
+      let d = request.resource.data.get('shortAnswers', {}).diff(resource.data.get('shortAnswers', {}));
+      return d.changedKeys().size() == 0 && d.removedKeys().size() == 0;
+    }
+    function fillsCheatSheet() {
+      return request.resource.data.get('cheatSheet', null) == resource.data.get('cheatSheet', null)
+        || (resource.data.get('cheatSheet', null) == null && request.resource.data.get('cheatSheet', null) != null);
+    }
     match /content/{p}/subjects/{s}/topics/{t} {
-      allow update: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && changedKeys().hasOnly(['cheatSheet', 'shortAnswers']);
+      allow update: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && changedKeys().hasOnly(['cheatSheet', 'shortAnswers'])
+        && fillsCheatSheet() && onlyAddsAnswers();
       match /notes/{n} {
-        allow create: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p));
+        allow create: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && safeId(n);
       }
     }
 
