@@ -32,17 +32,17 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210i';
-import { listPacks, flatPackIds } from './packs.js?v=20261210i';
-import { packMeta } from './pack-picker.js?v=20261210i';
-import { logEvent } from './log.js?v=20261210i';
+import { db } from './firebase-config.js?v=20261210l';
+import { listPacks, flatPackIds } from './packs.js?v=20261210l';
+import { packMeta } from './pack-picker.js?v=20261210l';
+import { logEvent } from './log.js?v=20261210l';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /* ── What we ask ─────────────────────────────────────────── */
 export const SETUP_LEVELS = [
-  ['Year 6', 'Year 6 (SATs)'], ['KS3', 'KS3 (Years 7 to 9)'], ['GCSE', 'GCSE'], ['A level', 'A level or AS'],
+  ['Year 6', 'Year 6 / P7 (end of primary)'], ['KS3', 'KS3 (Years 7 to 9)'], ['GCSE', 'GCSE'], ['A level', 'A level or AS'],
   ['National 5', 'National 5'], ['Higher', 'Higher'], ['Other', 'Something else'],
 ];
 const LEVEL_NAME = Object.fromEntries(SETUP_LEVELS);
@@ -111,10 +111,24 @@ function subjectFits(packSubject, subject, level) {
   // "Something else": "driving theory" finds "Driving Theory Test"
   return level === 'Other' && b.length >= 4 && (a.includes(b) || b.includes(a));
 }
+// Year 6 SATs packs: Grammar, punctuation and spelling and Reading both have the subject
+// "English", so the subject comes from the pack name ("Year 6 SATs Reading (KS2)" → reading).
+// "English" finds both; "spelling", "grammar" or "punctuation" find the GPS pack.
+export function y6Fits(p, subject) {
+  const m = packMeta(p);
+  if (m.level !== 'Year 6') return false;
+  const a = normSubject(String(p.name || '').replace(/^Year 6\s*(SATs)?\s*/i, '')) || normSubject(m.subject);
+  const b = normSubject(subject);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (b === 'english') return a === 'reading' || a === 'grammar punctuation and spelling' || a === 'english';
+  if (/^(spelling|grammar|punctuation|grammar and punctuation)$/.test(b)) return a === 'grammar punctuation and spelling';
+  return false;
+}
 // pick: { level, subject, board, tier }; official: Lobe Limpet packs
 // → { status: 'ready', pack } | { status: 'close', reason: 'otherBoard' | 'unsure', packs } | { status: 'none' }
 export function matchPick(pick, official = []) {
-  const same = official.filter(p => { const m = packMeta(p); return levelFits(m.level, pick.level) && subjectFits(m.subject, pick.subject, pick.level); });
+  const same = official.filter(p => { const m = packMeta(p); return levelFits(m.level, pick.level) && (m.level === 'Year 6' ? y6Fits(p, pick.subject) : subjectFits(m.subject, pick.subject, pick.level)); });
   if (!same.length) return { status: 'none' };
   // Full A level before AS; then by name
   same.sort((a, b) => (packMeta(a).level === 'AS level') - (packMeta(b).level === 'AS level') || String(a.name).localeCompare(String(b.name)));
