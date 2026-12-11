@@ -10,12 +10,13 @@
 //   link goes to the new address (email-change.js, Worker emailChangeStart).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261211j';
-import { sendPasswordEmail } from './mail.js?v=20261211j';
-import { workerAction } from './ai.js?v=20261211j';
-import { generatePassword } from './auth.js?v=20261211j';
-import { logEvent } from './log.js?v=20261211j';
-import { emailChangeFormHtml, wireEmailChangeForm } from './email-change.js?v=20261211j';
+import { auth } from './firebase-config.js?v=20261211o';
+import { sendPasswordEmail } from './mail.js?v=20261211o';
+import { workerAction } from './ai.js?v=20261211o';
+import { generatePassword } from './auth.js?v=20261211o';
+import { checkPasswordStrength } from './password-check.js?v=20261211o';
+import { logEvent } from './log.js?v=20261211o';
+import { emailChangeFormHtml, wireEmailChangeForm } from './email-change.js?v=20261211o';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -82,6 +83,7 @@ export function openPasswordHelp({ uid, name = '', email = '', canSet = true, ca
   set.onclick = async () => {
     const value = pw.value.trim();
     if (value.length < 8) { msg.textContent = 'Use at least 8 characters.'; return; }
+    const pc = checkPasswordStrength(value, { name, email }); if (!pc.ok) { msg.textContent = pc.message; return; }
     set.disabled = true; msg.textContent = 'Setting…';
     try {
       await workerAction('setPassword', { uid, password: value });
