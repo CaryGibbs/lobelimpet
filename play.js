@@ -81,6 +81,19 @@ if (P.get('from') || P.get('s')) { const u = new URL(location.href); u.searchPar
 
 let i = 0, answers = [], marks = [], t0 = 0, ms = 0, posted = null, myRoom = room;
 
+// Signed in on this browser: the logo and a "My home" button go back into the app
+function homeLinks() {
+  if (!likelyIn) return;
+  const mark = document.querySelector('.p-mark'); if (mark) mark.href = homeUrl;
+  const top = document.querySelector('.p-top');
+  if (top && !document.getElementById('p-home')) {
+    const a = document.createElement('a'); a.id = 'p-home'; a.className = 'p-top-link'; a.href = homeUrl; a.textContent = '← My home';
+    const right = top.querySelector('.p-top-link');
+    if (right) { const wrap = document.createElement('span'); wrap.style.cssText = 'display:flex;gap:6px'; right.replaceWith(wrap); wrap.append(a, right); } else top.appendChild(a);
+  }
+}
+homeLinks();
+
 async function boot() {
   if (official) {
     C = { code: official.code, title: official.title, by: '', kind: 'official', questions: official.questions, emoji: official.emoji || '' };
@@ -131,6 +144,7 @@ function landing() {
   box.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
+const isRevision = () => C.kind === 'revision' || C.kind === 'notes';
 // ── Intro ───────────────────────────────────────────────────
 function intro() {
   const N = C.questions.length;
@@ -138,7 +152,7 @@ function intro() {
     ? `<div class="p-dare">${dare.from ? esc(dare.from) : 'Your friend'} scored <b>${dare.s}/${N}</b>. Can you beat that?</div>` : '';
   app.innerHTML = `${dareLine}
     <div class="p-hero">
-      <p class="p-kicker">${C.kind === 'official' ? esc(official?.kicker || 'Quiz') : 'Challenge'}</p>
+      <p class="p-kicker">${C.kind === 'official' ? esc(official?.kicker || 'Quiz') : isRevision() ? `📚 Revision challenge${C.subject ? ' · ' + esc(C.subject) : ''}` : 'Fun challenge'}</p>
       <h1>${esc(C.title)}</h1>
       ${C.by ? `<p class="p-by">Made by ${esc(C.by)}</p>` : ''}
       <div class="p-meta"><span class="p-chip">${N} questions</span><span class="p-chip">About ${Math.max(1, Math.round(N * 15 / 60))} min</span><span class="p-chip">No sign-up</span></div>
@@ -368,7 +382,7 @@ function storyCard(score, N, name) {
     x.fillStyle = 'rgba(95,214,192,0.12)'; x.beginPath(); x.arc(60, H - 140, 300, 0, 7); x.fill();
     x.textAlign = 'center';
     x.fillStyle = '#5fd6c0'; x.font = '800 40px "Plus Jakarta Sans", system-ui, sans-serif';
-    x.fillText((C.kind === 'official' ? (official?.kicker || 'QUIZ') : 'CHALLENGE').toUpperCase(), W / 2, 170);
+    x.fillText((C.kind === 'official' ? (official?.kicker || 'QUIZ') : isRevision() ? 'REVISION CHALLENGE' : 'CHALLENGE').toUpperCase(), W / 2, 170);
     x.fillStyle = '#fff'; x.font = '800 66px "Plus Jakarta Sans", system-ui, sans-serif';
     wrap(x, C.title, W / 2, 260, 900, 78);
     x.font = '800 300px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(String(score), W / 2 - 70, 700);
