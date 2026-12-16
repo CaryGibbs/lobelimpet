@@ -1708,7 +1708,7 @@
         <div class="ai-settings-head">
           <div>
             <h3>Study plans</h3>
-            <p>Daily targets for each plan level. Parents choose a student's level (or Auto, which follows their exam dates) in Manage student.</p>
+            <p>Daily targets for each plan level. Parents choose a student's level (or Auto, which follows their exam dates) in the student's Settings.</p>
           </div>
         </div>
         <div id="plan-fields"></div>
@@ -1723,7 +1723,7 @@
         <div class="ai-settings-head">
           <div>
             <h3>Weekly goals</h3>
-            <p>The starting weekly goal for students who haven't set their own (they or a parent can change it in Profile or Manage student). A change applies from next Monday, so nobody's past weeks or weekly streak change. The old day-streak win-back and shields are switched off.</p>
+            <p>The starting weekly goal for students who haven't set their own (they or a parent can change it in Profile or the student's Settings). A change applies from next Monday, so nobody's past weeks or weekly streak change. The old day-streak win-back and shields are switched off.</p>
           </div>
         </div>
         <label for="weekly-default" style="display:block;font-weight:600;font-size:0.9rem;margin-bottom:6px;">Starting goal</label>
@@ -2276,7 +2276,7 @@ import { spellingMode, isLanguageSubject } from './spelling.js?v=20261214x';
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
 import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261214x';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261215a';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261216a';
 import { loadSubjectRequests } from './subject-requests.js?v=20261214x';
 import { loadHintAdmin } from './hint-admin.js?v=20261214x';
 import { loadChallengeAdmin } from './challenge-admin.js?v=20261214x';
@@ -2287,7 +2287,7 @@ import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings
 import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261214x';
 import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261214x';
 import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261214x';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261214x';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261216d';
 import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214x';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
@@ -7165,7 +7165,7 @@ function renderAllStudents() {
         <td data-l="Looked after by">${who.length ? who.join('<br>') : '<span class="as-sub">Independent</span>'}</td>
         <td data-l="Packs" class="as-packs">${u.packNames.length ? u.packNames.map(esc).join('<br>') : '<span class="as-quiet">None</span>'}</td>
         ${isPrivateStudent(u) ? `<td data-l="This week" class="as-num as-quiet" colspan="3">Hidden · tap Progress to see</td>` : `<td data-l="This week" class="as-num">${fmtTime(u.wk.secs)}<span class="as-sub">${u.wk.quizzes} quiz${u.wk.quizzes === 1 ? '' : 'zes'}${u.wk.avg !== null ? ` · ${u.wk.avg}%` : ''}</span></td>
-        <td data-l="Weekly goal" class="as-num">${u.wg.done}/${u.wg.target}${u.wg.met ? ' ✓' : u.wg.paused ? ' ⏸' : ''}<span class="as-sub">${u.wg.weekStreak}-week streak</span></td>
+        <td data-l="Weekly goal" class="as-num">${u.wg.goalCompact}${u.wg.met ? ' ✓' : u.wg.paused ? ' ⏸' : ''}<span class="as-sub">${u.wg.weekStreak}-week streak</span></td>
         <td data-l="Reviews due" class="as-num">${u.due}</td>`}
         <td data-l="Last active" class="as-num${u.wk.last < weekAgo ? ' as-quiet' : ''}">${lastActiveText(u.wk.lastInfo)}</td>
         <td class="actions">
@@ -7244,7 +7244,7 @@ async function openStudentProgress(uid) {
       <div class="as-stat"><b>${lvl.icon || ''} ${lvl.level}</b><span>Level · ${u.xp || 0} XP</span></div>
       <div class="as-stat"><b>${sessions.length}</b><span>Quizzes taken</span></div>
       <div class="as-stat"><b>${allAvg !== null ? allAvg + '%' : '—'}</b><span>Average · all time</span></div>
-      <div class="as-stat"><b>${u.wg.done}/${u.wg.target}</b><span>Weekly goal${u.wg.paused ? ' (paused this week)' : ''} · ${u.wg.weekStreak}-week streak${u.streak >= 2 ? ` · ${u.streak} days in a row` : ''}</span></div>
+      <div class="as-stat"><b>${u.wg.goalCompact}</b><span>Weekly goal${u.wg.paused ? ' (paused this week)' : ''} · ${u.wg.weekStreak}-week streak${u.streak >= 2 ? ` · ${u.streak} days in a row` : ''}</span></div>
     </div>
     ${statsSectionsHtml()}
     <section class="st-section">

@@ -14,7 +14,7 @@ const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
   'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
-  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights',
+  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights', 'fixTests',
   // ageBand: news and beta updates go to student-only accounts only when it's '16+' (newsAgeOK)
   'ageBand'];
 
@@ -29,7 +29,8 @@ const listAnd = a => a.length <= 1 ? (a[0] || '') : `${a.slice(0, -1).join(', ')
 
 /* ── Weekly goal (same sums as hub/weekly.js: keep in step) ──
    Goal = days a week (default 3), from weeklyGoal.log entries
-   { from: Monday, days, by, prev, at }. A week counts when the goal is
+   { from: Monday, days, by, prev, at }, or a time a week when an entry has
+   kind: 'time' and mins (all revision time counts: quizzes, reviews, learning). A week counts when the goal is
    hit; the weekly streak is weeks in a row that counted. Paused weeks
    (weeklyGoal.pauses [{ week: Monday, by, at }], holiday or illness) that
    weren't hit are skipped: they neither break nor add to the streak. */
@@ -45,17 +46,31 @@ function weeklyFor(st, today) {
   if (st.lastRevisionDate) days.add(londonDay(new Date(st.lastRevisionDate)));
   const log = ((st.weeklyGoal && st.weeklyGoal.log) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.at || 0) - (b.at || 0)));
   const clamp = n => Math.max(1, Math.min(7, Math.round(Number(n) || WEEKLY_DEFAULT)));
-  const targetFor = mon => { let t = weeklyDefaultFor(mon); log.forEach(e => { if (e.from <= mon) t = clamp(e.days); }); return t; };
+  const isTime = e => e && e.kind === 'time' && Number(e.mins) > 0;
+  const clampMins = n => Math.max(15, Math.min(1200, Math.round(Number(n) || 120)));
+  const goalFor = mon => { let g = { kind: 'days', days: weeklyDefaultFor(mon), mins: 0 }; log.forEach(e => { if (e.from <= mon) g = isTime(e) ? { kind: 'time', days: clamp(e.days), mins: clampMins(e.mins) } : { kind: 'days', days: clamp(e.days), mins: 0 }; }); return g; };
+  const targetFor = mon => goalFor(mon).days;
   const countWeek = (mon, upto = '9999') => { let n = 0; for (let i = 0; i < 7; i++) { const d = dayAdd(mon, i); if (d <= upto && days.has(d)) n++; } return n; };
+  // Minutes revised in a week (quizzes, reviews and learning), up to `upto`
+  const minsWeek = (mon, upto = '9999') => {
+    const end = dayAdd(mon, 6) < upto ? dayAdd(mon, 6) : upto;
+    let secs = 0;
+    (st.sessions || []).forEach(s => { if (!s || !s.date) return; const d = londonDay(new Date(s.date)); if (d >= mon && d <= end) secs += typeof s.secondsSpent === 'number' ? s.secondsSpent : (s.minutesSpent || 0) * 60; });
+    Object.entries(st.study || {}).forEach(([d, subs]) => { if (d >= mon && d <= end) secs += Object.values(subs || {}).reduce((a, b) => a + (b > 0 ? b : 0), 0); });
+    return Math.floor(secs / 60);
+  };
+  const hitWeek = (mon, upto) => { const g = goalFor(mon); return g.kind === 'time' ? minsWeek(mon, upto) >= g.mins : countWeek(mon, upto) >= g.days; };
   const monday = mondayOfDay(today);
-  const target = targetFor(monday), done = countWeek(monday, today), met = done >= target;
+  const goal = goalFor(monday);
+  const target = goal.days, done = countWeek(monday, today), doneMins = goal.kind === 'time' ? minsWeek(monday, today) : 0;
+  const met = goal.kind === 'time' ? doneMins >= goal.mins : done >= target;
   const first = [...days].sort()[0];
   const firstMon = first ? mondayOfDay(first) : monday;
   const pauseList = ((st.weeklyGoal && st.weeklyGoal.pauses) || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.week || ''));
   const paused = new Set(pauseList.map(e => e.week));
   let weekStreak = 0;
   for (let m = dayAdd(monday, -7); m >= firstMon; m = dayAdd(m, -7)) {
-    if (countWeek(m) >= targetFor(m)) { weekStreak++; continue; }
+    if (hitWeek(m)) { weekStreak++; continue; }
     if (paused.has(m)) continue;
     break;
   }
@@ -65,17 +80,19 @@ function weeklyFor(st, today) {
   // The student's own change in the last 7 days (their parent hears about it)
   const DAYMS = 86400000;
   const ch = log.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS).sort((a, b) => a.at - b.at).pop() || null;
-  const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday } : null;
+  const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday,
+    mins: isTime(ch) ? clampMins(ch.mins) : 0, prevMins: ch.prevKind === 'time' ? clampMins(ch.prevMins) : 0 } : null;
   // The student's own pauses in the last 7 days (this week, last week or ahead)
   const pauses = pauseList.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS && e.week >= dayAdd(monday, -7)).map(e => e.week).sort();
-  return { target, done, met, needed: pausedNow ? 0 : Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change, paused: pausedNow, pauses };
+  return { kind: goal.kind, mins: goal.mins, doneMins, target, done, met, needed: pausedNow || goal.kind === 'time' ? 0 : Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change, paused: pausedNow, pauses };
 }
 const pauseText = (name, weeks, today) => {
   const mon = mondayOfDay(today);
   const label = w => w === mon ? 'this week' : w === dayAdd(mon, -7) ? 'last week' : w === dayAdd(mon, 7) ? 'next week' : `the week of ${dayLabel(w, { day: 'numeric', month: 'long' })}`;
   return `${name} paused their weekly goal for ${listAnd(weeks.map(label))} (holiday or illness). A paused week doesn't break their weekly streak.`;
 };
-const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev ? `from ${c.prev} to ${c.days}` : `to ${c.days}`} day${c.days === 1 ? '' : 's'} a week${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
+const goalWords = (days, mins) => mins ? `${fmtMins(mins)} a week` : `${days} day${days === 1 ? '' : 's'} a week`;
+const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev || c.prevMins ? `from ${goalWords(c.prev, c.prevMins)} ` : ''}to ${goalWords(c.days, c.mins)}${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
 
 // One student's week, ending on `today` (a London day)
 function studentWeek(st, today) {
@@ -125,7 +142,9 @@ function studentWeek(st, today) {
   // Marked test papers (examInsights): ones added this week, and ones whose
   // areas to work on are still in focus, with how often they've been practised
   const nowMs = Date.now(), weekAgo = nowMs - 7 * 86400000;
-  const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs))
+  const diveKeys = st.fixTests && !st.fixTests.stoppedAt && Array.isArray(st.fixTests.keys) ? new Set(st.fixTests.keys) : new Set();
+  const inDive = i => Object.entries(st.examInsights || {}).some(([k, v]) => v === i && diveKeys.has(k));
+  const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs || inDive(i)))
     .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 2).map(i => {
       // Areas to work on, or if there are none, the topics "getting there" (as the app focuses on)
       const workOn = (Array.isArray(i.focus) ? i.focus : []).filter(t => t && t.id);
@@ -138,9 +157,10 @@ function studentWeek(st, today) {
       return { exam: String(i.exam || 'A test'), subject: String(i.subject || ''), isNew: Number(i.at) > weekAgo,
         result: String(ex?.result || (Number(i.of) > 0 ? `${i.got}/${i.of}` : '')), strengths: names(i.strengths).slice(0, 3),
         focus: names(workOn.length ? i.focus : focusList).slice(0, 3), focusLabel: workOn.length ? 'To work on' : 'Getting there',
-        inFocus: Number(i.focusUntil) > nowMs && focusList.length > 0, practised, tip: String(i.tip || '') };
+        inFocus: (Number(i.focusUntil) > nowMs || inDive(i)) && focusList.length > 0, practised, tip: String(i.tip || '') };
     });
-  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers,
+  const fix = deepDiveFor(st, sessions);
+  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers, fix,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
@@ -152,6 +172,39 @@ function studentWeek(st, today) {
    questions. Adds w.gaps = [{ subject, names, more, never }] (max 2 subjects). */
 const COVER_STALE_DAYS = 21;
 
+// Fix my tests (hub/fix-tests.js): a deep dive on the weak topics from chosen
+// marked papers. A topic is fixed when a quiz on it at least 3 days after the
+// first one since the paper scores 70% or more. null when there's no deep dive.
+function deepDiveFor(st, sessions) {
+  const f = st.fixTests;
+  if (!f || f.stoppedAt || !Array.isArray(f.keys) || !f.keys.length) return null;
+  const map = new Map();
+  f.keys.forEach(k => {
+    const i = st.examInsights?.[k]; if (!i || typeof i !== 'object' || !i.subjectId) return;
+    [...(Array.isArray(i.focus) ? i.focus : []), ...(Array.isArray(i.getting) ? i.getting : [])].forEach(t => {
+      if (!t || !t.id) return;
+      const key = `${i.subjectId}~${t.id}`;
+      const o = map.get(key) || { subjectId: i.subjectId, id: t.id, name: String(t.name || 'Topic'), since: 0 };
+      o.since = Math.max(o.since, Number(i.at) || 0); map.set(key, o);
+    });
+  });
+  const list = [...map.values()].map(o => {
+    const qs = sessions.filter(x => x.date > o.since && !x.review && x.subjectId === o.subjectId && (x.topicId === o.id || (Array.isArray(x.tids) && x.tids.includes(o.id)))).sort((a, b) => a.date - b.date);
+    const first = qs[0];
+    const fixed = !!first && qs.some(x => x.date >= first.date + 3 * 86400000 && (Number(x.pct) || 0) >= 70);
+    return { name: o.name, fixed, started: !!first };
+  });
+  if (!list.length) return null;
+  return { total: list.length, fixed: list.filter(t => t.fixed).length, left: list.filter(t => !t.fixed).map(t => t.name).slice(0, 3),
+    until: typeof f.until === 'string' ? f.until : '' };
+}
+function fixLine(fx, html) {
+  const e = html ? escH : (x => x);
+  const body = fx.fixed === fx.total ? `all ${fx.total} topics boosted. Well done!`
+    : `${fx.fixed} of ${fx.total} topics boosted${fx.until ? `, aiming to finish by ${dayLabel(fx.until, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}. Still to do: ${e(fx.left.join(', '))}${fx.total - fx.fixed > fx.left.length ? ' and more' : ''}.`;
+  return html ? `<strong style="color:#123a4a;">Boosting weaker areas:</strong> ${body}` : `Boosting weaker areas: ${body}`;
+}
+
 // One line about a marked test paper: its result, what went well, what to work on and practice since
 function paperLine(p, first, html) {
   const e = html ? escH : (x => x);
@@ -159,7 +212,7 @@ function paperLine(p, first, html) {
   const parts = [`${e(p.exam)}${p.result ? `, ${e(p.result)}` : ''}.`];
   if (p.strengths.length && p.isNew) parts.push(`Went well: ${e(p.strengths.join(', '))}.`);
   if (p.focus.length) parts.push(`${p.focusLabel || 'To work on'}: ${e(p.focus.join(', '))}.`);
-  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: "Practise these" is on ${e(first)}'s Past exams.`);
+  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: it's in Boost weaker areas on ${e(first)}'s Tests tab.`);
   return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
 }
 
@@ -172,7 +225,7 @@ function studentCard(st, w, today) {
   const g = w.goal;
   const fourth = g.paused
     ? tile('Paused', `weekly goal<br>${g.weekStreak ? `${g.weekStreak}-week streak safe` : 'this week'}`, '#123a4a')
-    : tile(`${Math.min(g.done, g.target)} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
+    : tile(g.kind === 'time' ? `${fmtMins(g.doneMins)} of ${fmtMins(g.mins)}` : `${Math.min(g.done, g.target)} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
   const lines = [];
   if (g.change) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(goalChangeText(firstName(st.name) || 'Your student', g.change))}`);
   if (g.pauses && g.pauses.length) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(pauseText(firstName(st.name) || 'Your student', g.pauses, today))}`);
@@ -180,6 +233,7 @@ function studentCard(st, w, today) {
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => lines.push(paperLine(p, firstName(st.name) || 'Your student', true)));
+  if (w.fix) lines.push(fixLine(w.fix, true));
   const plan = [];
   if (w.exam) { const n = dayGap(today, w.exam.start); plan.push(n <= 0 ? `${escH(w.exam.name || 'Exams')} now` : n === 1 ? `${escH(w.exam.name || 'Exams')} tomorrow` : `${escH(w.exam.name || 'Exams')} in ${n} days`); }
   if (w.goals !== null && w.days) plan.push(`Daily goal hit on ${w.goals} of 7 days`);
@@ -205,13 +259,14 @@ ${tip ? `<tr><td style="padding:${lines.length ? 0 : 10}px 18px 18px;"><table ro
 </table></td></tr>`;
 }
 function studentText(st, w, today) {
-  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : `${Math.min(w.goal.done, w.goal.target)} of ${w.goal.target} days`}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : (w.goal.kind === 'time' ? `${fmtMins(w.goal.doneMins)} of ${fmtMins(w.goal.mins)}` : `${Math.min(w.goal.done, w.goal.target)} of ${w.goal.target} days`)}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
   if (w.goal.change) out.push(goalChangeText(firstName(st.name) || 'Your student', w.goal.change));
   if (w.goal.pauses && w.goal.pauses.length) out.push(pauseText(firstName(st.name) || 'Your student', w.goal.pauses, today));
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => out.push(paperLine(p, firstName(st.name) || 'Your student', false)));
+  if (w.fix) out.push(fixLine(w.fix, false));
   return out.join('\n');
 }
 
@@ -248,7 +303,7 @@ async function weeklyEmail(env, parent, students, today) {
 ${students.map(s => studentCard(s.st, s.w, today)).join('\n')}
 <tr><td style="padding:4px 28px 8px;">
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="background:#123a4a;border-radius:10px;">
-    <a href="${site}/parent.html" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">See full progress</a></td></tr></table>
+    <a href="${site}/parent.html${students.length === 1 && students[0].st.id ? `#progress/${encodeURIComponent(students[0].st.id)}` : '#students'}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">${students.length === 1 ? `See ${escH(firstName(students[0].st.name) || 'their')}'s page` : 'See full progress'}</a></td></tr></table>
   <p style="margin:0 0 16px;font-size:15px;line-height:1.55;">The Lobe Limpet team</p>
 </td></tr>
 <tr><td style="padding:8px 28px 26px;border-top:1px solid #e3ecee;">
@@ -257,7 +312,7 @@ ${students.map(s => studentCard(s.st, s.w, today)).join('\n')}
 <p style="margin:14px 0 0;font-size:12px;color:#7d97a1;font-family:Arial,sans-serif;">Lobe Limpet · Knowledge that sticks.</p>
 </td></tr></table></body></html>`;
   const text = [`Your week in revision (${range})`, `${firstName(parent.name) ? `Hi ${firstName(parent.name)}, here's` : `Here's`} how ${who} got on this week.`,
-    ...students.map(s => studentText(s.st, s.w, today)), `See full progress: ${site}/parent.html`, 'The Lobe Limpet team',
+    ...students.map(s => studentText(s.st, s.w, today)), `See full progress: ${site}/parent.html${students.length === 1 && students[0].st.id ? `#progress/${encodeURIComponent(students[0].st.id)}` : '#students'}`, 'The Lobe Limpet team',
     `Turn off these emails: ${unsub}`].join('\n\n');
   let subject = `${firsts.length > 3 ? 'Your students' : who}'s week on Lobe Limpet`.replace(/s's week/, "s' week");
   subject = subject[0].toUpperCase() + subject.slice(1);

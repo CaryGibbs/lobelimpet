@@ -70,6 +70,10 @@
     .pack-tabs-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); margin-bottom: 6px; }
     .pack-tabs-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
     .pack-tab { flex: 0 0 auto; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--color-border); background: var(--color-surface); color: var(--color-text-muted); font: 700 0.9rem var(--font-ui); cursor: pointer; }
+    /* A pack with a "where it's from" label: the name on one line, the label under it */
+    .pack-tab:has(.pk-tag) { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; border-radius: 14px; padding: 6px 14px; }
+    .pack-tab .pt-name { max-width: 232px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pack-tab .pk-tag { margin-left: 0; }
     .pack-tab:hover { border-color: var(--color-primary); color: var(--color-text); }
     .pack-tab[aria-selected="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
     .pack-tab[aria-selected="true"]::before { content: "✓ "; }
@@ -419,6 +423,7 @@
     <div id="home-strip"></div>
     <div id="look-rewards"></div>
     <div id="plan-wrap"></div>
+    <div id="tide-wrap"></div>
     <div id="tests-peek"></div>
     <div id="subjects-strip"></div>
     <div id="first-steps"></div>
@@ -444,6 +449,7 @@
       <div class="th-acts"><button type="button" class="btn btn-secondary btn-sm" onclick="_addTest()"><i data-icon="plus"></i> Add a test</button><button type="button" class="btn btn-ghost btn-sm" onclick="_openPastExams()"><i data-icon="award"></i> Past exams</button></div>
     </div>
     <div id="result-wrap"></div>
+    <div id="tests-fix"></div>
     <div id="tests-coming"></div>
     <div id="tests-wrap"></div>
     <div id="tests-results"></div>
@@ -516,7 +522,7 @@ import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261214x';
 import { openAddTest } from './add-test.js?v=20261214x';
 import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214x';
 import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261214x';
-import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261214x';
+import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261216a';
 import { mountFriendsLeague, familyPerks } from './friends.js?v=20261214x';
 import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261214x';
 import { showBadgePops } from './badge-pop.js?v=20261214x';
@@ -525,6 +531,7 @@ import { statsSectionsHtml, renderStats } from './stats.js?v=20261214x';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { findClass, joinClass, cleanCode } from './join-class.js?v=20261214x';
 import { listPacks, samePackIds } from './packs.js?v=20261214x';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216b';
 import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261214x';
 import { inOrder } from './order.js?v=20261214x';
 import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261214x';
@@ -535,13 +542,14 @@ import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js
 import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261214x';
 import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261214x';
 import { logEvent } from './log.js?v=20261214x';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261214x';
+import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261216d';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261216g';
 import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214x';
 import { loadCardSets } from './card-sets.js?v=20261214x';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261214x';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261216a';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261216d';
 import { mountMyRequests } from './my-requests.js?v=20261214x';
-import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261214x';
+import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261216a';
 import { mountCodeBox } from './code-box.js?v=20261216a';
 import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261214x';
 import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261214x';
@@ -781,7 +789,7 @@ function tuckAway() {
   det.innerHTML = '<summary>More to explore</summary>';
   const first = document.getElementById('first-steps');
   first.before(det);
-  ['first-steps', 'plan-wrap', 'review-wrap', 'pack-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
+  ['first-steps', 'plan-wrap', 'tide-wrap', 'review-wrap', 'pack-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
 }
 // The card at the top: Start here (new) or one clear Next action
 function renderTopCard(groupId, subjects, planFocus = [], loading = false) {
@@ -876,9 +884,15 @@ function packIdsFor(profile) {
 const ALL = 'all';
 let hubPackIds = [];          // the student's packs
 const packNames = {};         // pack id -> name, for the tags on subjects
+const packDocs = {};          // pack id -> its record, for "where it's from" labels
 async function packName(id) {
-  if (!(id in packNames)) packNames[id] = await getDoc(doc(db, 'content', id)).then(s => s.exists() && !s.data().binned ? (s.data().name || '') : null).catch(() => null);
+  if (!(id in packNames)) packNames[id] = await getDoc(doc(db, 'content', id)).then(s => { const d = s.exists() && !s.data().binned ? s.data() : null; packDocs[id] = d; return d ? (d.name || '') : null; }).catch(() => null);
   return packNames[id];
+}
+// Lobe Limpet pack, made by you, from your parent or teacher, your flashcards (Dec 2026)
+function packKindTag(id) {
+  if (id === ALL || !hubProfile) return '';
+  return packTagHtml(packKindOf(id, packDocs[id] || null, { student: hubProfile, studentUid: hubUser?.previewOf || hubUser?.uid || '', viewer: 'student' }));
 }
 // Reviews always cover all the student's packs, whichever pill is picked
 function dueAll(profile) {
@@ -906,6 +920,7 @@ document.addEventListener('click', e => {
   openByTopic();
 });
 async function renderPackPicker(user, ids, current) {
+  addPackTagCss();
   const names = await Promise.all(ids.map(packName));
   const options = ids.map((id, i) => ({ id, name: names[i] })).filter(o => o.name);
   packCount = options.length;
@@ -914,7 +929,7 @@ async function renderPackPicker(user, ids, current) {
   // An "All" pill first, then one per pack, the current one filled in (top of Revise)
   const sub = document.getElementById('pack-wrap');
   sub.innerHTML = `<div class="pack-tabs"><div class="pack-tabs-label">${packCount > 1 ? 'Your revision packs' : 'Your revision pack'}</div>
-    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${esc(o.name)}</button>`).join('')}</div></div>`;
+    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${o.id === hubProfile?.myPackId ? '🃏 My flashcards' : packKindTag(o.id) ? `<span class="pt-name">${esc(o.name)}</span>${packKindTag(o.id)}` : esc(o.name)}</button>`).join('')}</div></div>`;
   sub.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   sub.querySelectorAll('.pack-tab').forEach(btn => btn.onclick = async () => {
     const id = btn.dataset.pack;
@@ -936,7 +951,7 @@ function renderPlanCard(groupId, subjects) {
   const wrap = document.getElementById('plan-wrap');
   if (!wrap) return;
   const profile = hubProfile;
-  if (!profile || !isStudent(profile)) { wrap.innerHTML = ''; return; }
+  if (!profile || !isStudent(profile)) { wrap.innerHTML = ''; const tw = document.getElementById('tide-wrap'); if (tw) tw.innerHTML = ''; return; }
   const g = goalStatus(profile);
   const sum = planSummary(profile);
   const L = g.L;
@@ -1049,7 +1064,12 @@ function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoadin
   const tide = tideToday(profile, { uid: hubUser.previewOf || hubUser.uid, due: dueAll(profile).length });
   stripState.tide = tide; setTimeout(renderHomeStrip, 0);
   if (tide.update && !isPreview()) saveTide(tide);
-  document.getElementById('plan-wrap').innerHTML = todayPlanHtml({ steps, head, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
+  const planWrap = document.getElementById('plan-wrap');
+  if (!planWrap.dataset.fx) { planWrap.dataset.fx = '1'; planWrap.addEventListener('click', e => { if (!isPreview()) fixStepClick(e, hubUser.previewOf || hubUser.uid, hubProfile); }); }
+  // Tide Tasks: their own card below the plan (a bonus, kept apart from today's steps)
+  const tideWrap = document.getElementById('tide-wrap');
+  if (tideWrap) tideWrap.innerHTML = tideHtml(tide, { pearlIcon: pearlIcon(14) });
+  planWrap.innerHTML = todayPlanHtml({ steps, head, goalDone: !!g.done,
     allDoneText: g.rest ? 'Rest day: nothing planned. Enjoy the break!' : focusLoading ? 'Picking today\'s subject…' : 'All done for today. Anything more is a bonus!' });
   const strip = document.getElementById('subjects-strip');
   const list = Object.values(pictures);
@@ -1153,9 +1173,9 @@ function renderLobeyStreak(profile, st) {
   const w = weekInfo(profile);
   let html = '';
   if (w.paused) return;   // a paused week: no nudges
-  if (w.met && w.revisedToday && w.done === w.target) html = lobeySays('streak', LINES.weekDone(w.weekStreak), { big: WEEKLY_MILESTONES.includes(w.weekStreak), size: 72, cls: 'compact' });
+  if (w.met && w.metToday) html = lobeySays('streak', LINES.weekDone(w.weekStreak), { big: WEEKLY_MILESTONES.includes(w.weekStreak), size: 72, cls: 'compact' });
   else if (w.revisedToday && STREAK_MILESTONES.includes(st.current)) html = lobeySays('streak', LINES.streak(st.current), { big: true, size: 72, cls: 'compact' });
-  else if (w.done === 0 && w.daysLeft >= 5) html = lobeySays('hello', LINES.freshWeek(w.target), { size: 72, cls: 'compact' });
+  else if ((w.kind === 'time' ? w.doneMins === 0 : w.done === 0) && w.daysLeft >= 5) html = lobeySays('hello', LINES.freshWeek(w.kind === 'time' ? minsText(w.targetMins) : w.target, w.kind), { size: 72, cls: 'compact' });
   else if (!w.met && !w.revisedToday && w.needed === w.daysLeft) html = lobeySays('cheer', LINES.weekNudge(w.needed), { size: 72, cls: 'compact' });
   if (html) wrap.innerHTML = `<div class="lobey-card">${html}</div>`;
 }
@@ -1371,14 +1391,16 @@ async function renderGamification(profile, user) {
   const st = streakStatus(profile);
   const w = weekInfo(profile);
   const valEl = document.getElementById('xp-streak-val');
-  valEl.innerHTML = w.paused ? '⏸' : `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
-  valEl.title = w.paused ? 'Your weekly goal is paused this week' : `${w.done} of ${w.target} days revised this week`;
+  valEl.innerHTML = w.paused ? '⏸' : w.kind === 'time'
+    ? `${minsText(w.doneMins)}<span style="font-size:0.6em;opacity:.7">/${minsText(w.targetMins)}</span>`
+    : `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
+  valEl.title = w.paused ? 'Your weekly goal is paused this week' : `${w.goalText} revised this week`;
   renderLobeyStreak(profile, st);
   document.getElementById('xp-streak-label').textContent = w.paused
     ? (w.weekStreak ? `Paused · ${w.weekStreak}-week streak safe` : 'Weekly goal paused')
     : w.met
     ? (w.weekStreak >= 2 ? `Goal done · ${weeksText(w.weekStreak)} in a row` : 'Weekly goal done ✓')
-    : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : 'Days this week');
+    : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : w.kind === 'time' ? 'Time this week' : 'Days this week');
   document.getElementById('xp-total-val').textContent   = xp + ' XP';
   document.getElementById('xp-pearls-val').innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, current.level).toLocaleString('en-GB')}`;
 
@@ -1503,7 +1525,15 @@ function updateTestsTab(profile) {
   const waiting = resultsToAsk(profile);
   const hasResults = !document.getElementById('tests')?.hidden;
   document.getElementById('tests-head').hidden = false;
-  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults);
+  // Fix my tests (fix-tests.js): the weak topics from marked papers, and the deep dive
+  const fixBox = document.getElementById('tests-fix');
+  if (fixBox) {
+    addFixCss();
+    const draw = () => { fixBox.innerHTML = fixCardHtml(profile, { preview: isPreview() }); };
+    draw();
+    wireFixCard(fixBox, { uid: hubUser.previewOf || hubUser.uid, profile, by: 'student', byName: profile.displayName || '', preview: isPreview(), toast: showToast, onChange: draw });
+  }
+  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults || fixBox?.innerHTML);
   // Coming up: every future test, one line each (the card below adds "Revise for this test" for ones with topics)
   const when = e => { const d = daysBetween(today, e.start); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
   const dateOf = e => new Date(e.start + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1530,8 +1560,8 @@ function welcomeLine(profile) {
   if (!hasStarted(profile)) return "Let's get you started.";
   const w = weekInfo(profile);
   if (w.paused) return 'Your weekly goal is paused this week.';
-  if (w.met) return `Weekly goal done: ${w.done} of ${w.target} days this week. Nice work.`;
-  return `${w.done} of ${w.target} days revised this week.`;
+  if (w.met) return `Weekly goal done: ${w.goalText} this week (${w.goalExtra}). Nice work.`;
+  return `${w.goalText} revised this week (${w.goalExtra}).`;
 }
 
 // Navigation data for Learn/Quiz buttons: JSON in a data- attribute, read by
