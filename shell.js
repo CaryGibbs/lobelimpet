@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261218v';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218v';
-import { themeColour } from './themes.js?v=20261218v';
+import { db, auth } from './firebase-config.js?v=20261218w';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218w';
+import { themeColour } from './themes.js?v=20261218w';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261218v';
-import { plusPillHtml } from './plus.js?v=20261218v';
+import { openAccountSettings } from './account-settings.js?v=20261218w';
+import { plusPillHtml } from './plus.js?v=20261218w';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -187,6 +187,7 @@ export function mountShell(user, profile, { view, active } = {}) {
     .nav-count[hidden] { display: none; }</style>`);
 
   if (view === 'parent') loadChildShortcuts(user);
+  saveShell(view, V.colour);
   if (view === 'admin') { loadSupportCount(); loadRequestsCount(); loadFeedbackCount(); }
 }
 
@@ -200,7 +201,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261218v');
+    const { normSubject } = await import('./subject-setup.js?v=20261218w');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }
@@ -225,10 +226,29 @@ async function loadSupportCount() {
   } catch (e) { /* rules not published yet, or offline */ }
 }
 
+// The menu as last shown, saved so the next page can paint it before sign-in
+// finishes (shell-paint.js), and nothing jumps between pages (Dec 2026).
+// Cleared on sign out (auth.js).
+let _saveTimer = null;
+function saveShell(view, colour) {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {   // after icons.js has drawn the icons
+    try {
+      const html = document.getElementById('app-sidebar')?.innerHTML;
+      if (html) { localStorage.setItem('ll-shell-' + view, html); localStorage.setItem('ll-shell-colour-' + view, colour); }
+    } catch (e) {}
+  }, 300);
+}
+
 // Each of the user's students: their page (progress and settings) on parent.html (Dec 2026)
 async function loadChildShortcuts(user) {
   const wrap = document.getElementById('shell-children');
   if (!wrap) return;
+  // Show the list as last loaded straight away, so the menu below doesn't move
+  const kidsKey = 'll-shell-kids-' + user.uid;
+  if (!wrap.innerHTML.trim()) { try { wrap.innerHTML = localStorage.getItem(kidsKey) || ''; } catch (e) {} }
+  const onPageNow = /parent\.html$/.test(location.pathname) ? (location.hash.match(/^#progress\/([^/]+)/) || [])[1] : null;
+  wrap.querySelectorAll('.nav-item').forEach(e => e.classList.toggle('active', !!onPageNow && e.dataset.student === onPageNow));
   const snap = await getDocs(collection(db, 'users', user.uid, 'children')).catch(() => null);
   const kids = [];
   snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
@@ -245,6 +265,8 @@ async function loadChildShortcuts(user) {
       <span>${esc(shortName(k.name))}</span>
     </a>`;
   }).join('');
+  try { localStorage.setItem(kidsKey, wrap.innerHTML.replace(/ active"/g, '"')); } catch (e) {}
+  saveShell('parent', VIEWS.parent.colour);
 }
 
 // Keep the sidebar's student list fresh after adding/removing a student

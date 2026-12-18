@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261218v';
-import { ensureAccountNo } from './account-no.js?v=20261218v';
+import { auth, db } from './firebase-config.js?v=20261218w';
+import { ensureAccountNo } from './account-no.js?v=20261218w';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261218v';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261218w';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -462,6 +462,7 @@ export async function handleSignOut() {
   await Promise.race([logEvent('account.signout'), new Promise(r => setTimeout(r, 1500))]);
   await signOut(auth);
   try { localStorage.removeItem('ll_home'); } catch (e) {} // the next person to sign in gets their own home
+  try { Object.keys(localStorage).filter(k => k.startsWith('ll-shell')).forEach(k => localStorage.removeItem(k)); } catch (e) {} // and their own menu
   window.location.href = 'login.html';
 }
 
