@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="edge">
+<html lang="en" data-theme="parent">
 <head>
+  <script>document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 4000);</script>
+  <style>html.ll-wait .topnav, html.ll-wait .page, html.ll-wait .ll-slimfoot { visibility: hidden; }</style>
+  <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
   <script src="dev-flag.js?v=20261218v"></script>
   <script src="emoji-icons.js?v=20261218v"></script>
   <meta charset="UTF-8">
@@ -64,6 +67,8 @@
     .savebar-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .savebar-info { font-family: var(--font-ui); font-weight: 700; font-size: .95rem; }
     .savebar-btns { display: flex; gap: 8px; flex-shrink: 0; }
+    body.app-layout .savebar { left: 248px; }
+    @media (max-width: 860px) { body.app-layout .savebar { left: 0; } }
     @media (max-width: 480px) { .savebar { padding: 10px var(--space-md); } #btn-cancel { display: none; } }
     .done-box { text-align: center; max-width: 480px; margin: 40px auto; }
     .done-box h1 { font-family: var(--font-heading); font-size: 1.6rem; margin: 8px 0; }
@@ -117,7 +122,7 @@
 
 <script type="module">
 import { db, auth } from './firebase-config.js?v=20261218v';
-import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261218v';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast, viewsOf } from './auth.js?v=20261218v';
 import { askClaude, jsonOf } from './ai.js?v=20261218v';
 import { showPlusUpsell } from './plus.js?v=20261218v';
 import { logEvent } from './log.js?v=20261218v';
@@ -137,6 +142,9 @@ requireAuth(async (user, prof) => {
   me = user; profile = prof;
   const adult = !isStudent(profile);
   $('nav-back').href = adult ? 'parent.html' : 'hub.html';
+  // Show the page once it's in its final layout, so nothing jumps as it loads
+  const show = () => document.documentElement.classList.remove('ll-wait');
+  if (adult) mountAdultShell().catch(e => console.warn('menu', e)).finally(show); else show();
   $('photo-plus').hidden = canUseAI(profile);
   if (adult) {
     const snap = await getDocs(collection(db, 'users', me.uid, 'children')).catch(() => null);
@@ -146,6 +154,33 @@ requireAuth(async (user, prof) => {
   if (code) { $('code').value = code; findQuiz(code); }
   loadRecent();
 });
+
+/* ── Adults: keep the parent menu (Dec 2026) ─────────────────
+   Parents reach this page from the sidebar, so it gets the same
+   sidebar as parent.html instead of a "← Back" bar. Students keep
+   the Back bar, since they come here from Home. */
+async function mountAdultShell() {
+  if (!document.querySelector('link[href^="ui.css"]')) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'ui.css?v=20261218v';
+    await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); });
+  }
+  const { mountShell } = await import('./shell.js?v=20261218v');
+  const nav = document.querySelector('.topnav'), page = document.querySelector('.page');
+  const aside = document.createElement('aside'); aside.id = 'app-sidebar';
+  const main = document.createElement('main'); main.className = 'main';
+  nav.classList.add('topbar');
+  $('nav-back').style.display = 'none';
+  const actions = document.createElement('div'); actions.className = 'topbar-actions';
+  const help = nav.querySelector('.help-btn'); if (help) actions.append(help);
+  nav.append(actions);
+  nav.before(main); main.append(nav, page);
+  // The slim footer (site.js) was added to the page before the menu existed: move it under the content
+  const foot = document.querySelector('.ll-slimfoot'); if (foot) main.append(foot);
+  main.before(aside);
+  document.body.classList.add('app-layout');
+  const views = viewsOf(profile);
+  mountShell(me, profile, { view: views.includes('parent') ? 'parent' : undefined, active: 'paper' });
+}
 
 /* ── Finding a quiz ──────────────────────────────────────── */
 $('find-form').addEventListener('submit', e => { e.preventDefault(); findQuiz(normCode($('code').value)); });
