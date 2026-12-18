@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261217y"></script>
-  <script src="emoji-icons.js?v=20261217y"></script>
+  <script src="dev-flag.js?v=20261218a"></script>
+  <script src="emoji-icons.js?v=20261218a"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Paper quiz results</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217y">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217y">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217y">
-  <link rel="manifest" href="manifest.webmanifest?v=20261217y">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218a">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218a">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261218a">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261217y">
-  <script src="icons.js?v=20261217y"></script>
+  <link rel="stylesheet" href="theme.css?v=20261218a">
+  <script src="icons.js?v=20261218a"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -116,14 +116,14 @@
 </div>
 
 <script type="module">
-import { db, auth } from './firebase-config.js?v=20261217y';
-import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261217y';
-import { askClaude, jsonOf } from './ai.js?v=20261217y';
-import { showPlusUpsell } from './plus.js?v=20261217y';
-import { logEvent } from './log.js?v=20261217y';
-import { recordAnswers } from './srs.js?v=20261217y';
-import { awardXp } from './gamification.js?v=20261217y';
-import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261217y';
+import { db, auth } from './firebase-config.js?v=20261218a';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261218a';
+import { askClaude, jsonOf } from './ai.js?v=20261218a';
+import { showPlusUpsell } from './plus.js?v=20261218a';
+import { logEvent } from './log.js?v=20261218a';
+import { recordAnswers } from './srs.js?v=20261218a';
+import { awardXp } from './gamification.js?v=20261218a';
+import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261218a';
 import { collection, doc, getDoc, getDocs, updateDoc, query, where, limit, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -158,7 +158,7 @@ async function findQuiz(code) {
   try {
     const snap = await getDoc(doc(db, 'paperQuizzes', code));
     if (!snap.exists()) throw new Error('missing');
-    openQuiz(snap.data());
+    await openQuiz(snap.data());
     st.textContent = '';
   } catch (e) {
     st.textContent = `Couldn't find ${code}. Check the code on the printed quiz. A quiz printed for another family can't be logged here.`;
@@ -183,7 +183,14 @@ $('recent').addEventListener('click', e => { const b = e.target.closest('[data-c
 const when = ts => { const d = ts?.seconds ? new Date(ts.seconds * 1000) : ts ? new Date(ts) : null; return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'recently'; };
 
 /* ── Logging ─────────────────────────────────────────────── */
-function openQuiz(q) {
+async function openQuiz(q) {
+  // Printed for a student whose account has since been removed: let the
+  // parent choose who did it instead of failing at Save
+  let goneName = '';
+  if (q.studentUid && !isStudent(profile) && !kids.some(k => k.uid === q.studentUid)) {
+    const there = await getDoc(doc(db, 'users', q.studentUid)).then(s => s.exists()).catch(() => true);
+    if (!there) { goneName = q.studentName || 'a student'; q = { ...q, studentUid: '', studentName: '' }; }
+  }
   quiz = q; got = {}; ai = {};
   // Who it's for: the student on the quiz, the student signed in, or a student the parent picks
   studentUid = q.studentUid || (isStudent(profile) ? me.uid : (kids.length === 1 ? kids[0].uid : ''));
@@ -194,7 +201,7 @@ function openQuiz(q) {
     ${pick ? (kids.length ? `<select class="field" id="who" aria-label="Who did it?"><option value="">Who did this quiz?</option>${kids.map(k => `<option value="${esc(k.uid)}"${k.uid === studentUid ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select>`
       : '<p class="status err">Add a student on your dashboard first, so the results have somewhere to go.</p>') : ''}`;
   $('who')?.addEventListener('change', e => { studentUid = e.target.value; update(); });
-  $('notice').innerHTML = q.logged ? `<div class="notice">This quiz was logged on ${when(q.logged.at)} (${q.logged.marks}/${q.logged.of} marks). Saving again adds another result, for example if it was done a second time.</div>` : '';
+  $('notice').innerHTML = (goneName ? `<div class="notice">This quiz was printed for ${esc(goneName)}, whose account has been removed. Choose who did it and the results will go to them.</div>` : '') + (q.logged ? `<div class="notice">This quiz was logged on ${when(q.logged.at)} (${q.logged.marks}/${q.logged.of} marks). Saving again adds another result, for example if it was done a second time.</div>` : '');
   const m = Math.min(60, Math.max(10, Math.round(q.items.length * 1.5 / 5) * 5));
   $('mins').innerHTML = [5, 10, 15, 20, 25, 30, 40, 45, 60, 90].map(n => `<option value="${n}"${n === m ? ' selected' : ''}>${n} minutes</option>`).join('');
   drawRows();
@@ -316,8 +323,10 @@ $('btn-save').onclick = async () => {
       paper: true, code: quiz.code, marks, marksOf: quiz.total,
     };
     if (me.uid !== studentUid) session.loggedBy = me.uid;
-    await updateDoc(doc(db, 'users', studentUid), { sessions: arrayUnion(session) });
-    if (stu.parentUid) await updateDoc(doc(db, 'users', stu.parentUid, 'children', studentUid), { sessions: arrayUnion(session) }).catch(() => {});
+    // Firestore refuses undefined values, so drop any before saving
+    const clean = JSON.parse(JSON.stringify(session));
+    await updateDoc(doc(db, 'users', studentUid), { sessions: arrayUnion(clean) });
+    if (stu.parentUid) await updateDoc(doc(db, 'users', stu.parentUid, 'children', studentUid), { sessions: arrayUnion(clean) }).catch(() => {});
     // Review today: right answers come back later, wrong ones tomorrow
     await recordAnswers(studentUid, stu, items.map((it, i) => ({ id: it.id, ok: oks[i], loc: { p: quiz.packId, s: quiz.subjectId, t: it.t } }))
       .filter(a => a.id && a.loc.t)).catch(e => console.warn('Review schedule not saved:', e.message));
@@ -329,8 +338,14 @@ $('btn-save').onclick = async () => {
     logEvent('paper.log', { target: quiz.title, detail: `${quiz.code} · ${marks}/${quiz.total} marks · ${mins} min${Object.keys(ai).length ? ' · photo marked' : ''}` });
     showDone(stu, marks, xp);
   } catch (e) {
-    showToast("Couldn't save: " + e.message, 'error');
-  } finally { saving = false; $('btn-save').innerHTML = '<i data-icon="save"></i> Save results'; if (quiz) update(); }
+    console.error('Paper quiz save failed:', e);
+    const msg = /permission/i.test(e.message || '') ? "You don't have permission to save results for this student." : (e.message || 'Something went wrong.');
+    showToast("Couldn't save: " + msg, 'error');
+    saving = false; $('btn-save').innerHTML = '<i data-icon="save"></i> Save results';
+    if (quiz) { update(); $('tally').innerHTML = `<span style="color:var(--color-danger);">Couldn't save: ${esc(msg)}</span>`; }
+    return;
+  }
+  saving = false; $('btn-save').innerHTML = '<i data-icon="save"></i> Save results';
 };
 
 function showDone(stu, marks, xp) {
@@ -344,6 +359,6 @@ function showDone(stu, marks, xp) {
   window.scrollTo(0, 0);
 }
 </script>
-<script src="site.js?v=20261217y"></script>
+<script src="site.js?v=20261218a"></script>
 </body>
 </html>
