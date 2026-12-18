@@ -85,7 +85,7 @@ export const boardTagHtml = p => { const b = packMeta(p).board; return b ? `<spa
 // HTML (anything with a checkbox or button). Returns the picker's HTML;
 // call wirePicker(container) once it's in the page.
 // fold: subjects fold shut (opened when one is ticked, or by a search), for long lists in a small space
-export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My packs', officialTitle = 'Lobe Limpet packs', filterFrom = 6, fold = false }) {
+export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My packs', officialTitle = 'Lobe Limpet packs', filterFrom = 6, fold = false, mineFirst = false }) {
   addPickerCss();
   const row = p => {
     const meta = packMeta(p);
@@ -115,17 +115,26 @@ export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My pac
         <div class="pp-subject">${esc(s === 'Other' ? (l === 'Other' ? '' : 'Other') : s)}</div>
         <div class="pp-items">${items(s).map(row).join('')}</div></div>`).join('')}</div>`;
   }).join('');
+  const mineHtml = mine.length ? `<div class="pp-group" data-pp-group data-pp-mine><div class="pp-level">${esc(mineTitle)}</div><div class="pp-items">${mine.map(row).join('')}</div></div>` : '';
+  const offTitle = officialTitle ? `<div class="pp-level" style="margin-top:14px;">${esc(officialTitle)}</div>` : '';
+  // mineFirst: own packs on top, then the ready-made heading with the filters under it
+  // (the filters only apply to ready-made packs, so own packs aren't searched either)
+  if (mineFirst) return `<div class="pack-picker" data-pp-mine-first${fold ? ' data-pp-folded' : ''}>${mineHtml}
+    ${official.length ? `${offTitle}${bar}<div class="pp-group" data-pp-group>${officialHtml}</div>` : ''}
+    <div class="pp-none" hidden>No ready-made packs match. Try another level, board or word.</div></div>`;
   return `<div class="pack-picker"${fold ? ' data-pp-folded' : ''}>${bar}
     ${showBar && !fold ? '<div class="pp-chosen" data-pp-chosen hidden></div>' : ''}
-    ${mine.length ? `<div class="pp-group" data-pp-group data-pp-mine><div class="pp-level">${esc(mineTitle)}</div><div class="pp-items">${mine.map(row).join('')}</div></div>` : ''}
-    ${official.length ? `<div class="pp-group" data-pp-group>${officialTitle ? `<div class="pp-level" style="margin-top:14px;">${esc(officialTitle)}</div>` : ''}${officialHtml}</div>` : ''}
+    ${mineHtml}
+    ${official.length ? `<div class="pp-group" data-pp-group>${offTitle}${officialHtml}</div>` : ''}
     <div class="pp-none" hidden>No packs match. Try another level, board or word.</div></div>`;
 }
 
-export function wirePicker(container) {
+// opts.level: a level (or list of levels, first one present wins) to start filtered to
+export function wirePicker(container, opts = {}) {
   const root = container?.querySelector?.('.pack-picker') || container;
   if (!root) return;
   const st = { level: '', board: '', q: '' };
+  const mineFirst = root.hasAttribute('data-pp-mine-first');
   const apply = () => {
     const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
     const strip = root.querySelector('[data-pp-chosen]');
@@ -135,7 +144,7 @@ export function wirePicker(container) {
       const chosen = !!el.querySelector('input:checked');
       const match = (mine || !st.level || el.dataset.level === st.level)
         && (mine || !st.board || el.dataset.board === st.board)
-        && words.every(w => el.dataset.hay.includes(w));
+        && ((mine && mineFirst) || words.every(w => el.dataset.hay.includes(w)));
       // A ticked pack never disappears: it stays in place, or (with the
       // "Already chosen" row) moves up there so the headings only show the chosen level
       el.hidden = !match && !(chosen && !strip);
@@ -156,7 +165,7 @@ export function wirePicker(container) {
       g.hidden = !g.querySelector('.pp-item:not([hidden])');
     });
     const none = root.querySelector('.pp-none');
-    if (none) none.hidden = !!root.querySelector('.pp-item:not([hidden])');
+    if (none) none.hidden = [...root.querySelectorAll('.pp-item:not([hidden])')].some(el => !mineFirst || !el.closest('[data-pp-mine]'));
     // Folded subjects: a search opens the ones that match; "2 chosen" on the folded row
     root.querySelectorAll('[data-pp-fold]').forEach(d => {
       const n = d.querySelectorAll('input:checked').length;
@@ -176,5 +185,7 @@ export function wirePicker(container) {
   root.addEventListener('change', e => { if (e.target.matches?.('input[type="checkbox"]')) apply(); });
   // Start with ticked subjects open, the rest folded
   root.querySelectorAll('[data-pp-fold]').forEach(d => { if (d.querySelector('input:checked')) d.open = true; });
+  const want = [].concat(opts.level || []).find(l => root.querySelector(`[data-pp-level="${CSS.escape(l)}"]`));
+  if (want) { st.level = want; root.querySelectorAll('[data-pp-level]').forEach(x => x.classList.toggle('on', x.dataset.ppLevel === want)); }
   apply();
 }
