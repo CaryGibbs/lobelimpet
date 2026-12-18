@@ -6,7 +6,7 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261218d';
+import { workerAction } from './ai.js?v=20261218g';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
@@ -28,12 +28,15 @@ export async function loadChallengeAdmin(box, { showToast }) {
     <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 var(--space-md)">New players per share above about 0.3 means it's spreading on its own. Students make up to 5 a day and 40 a month (settings/aiLimits challengesDay / challengesMonth; 0 pauses making).</p>
     ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : list.map(c => `<div class="lib-row" data-code="${esc(c.code)}">
       <span><strong>${esc(c.title || c.code)}</strong> <code>${esc(c.code)}</code>
-        ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
+        ${c.held && c.adminOff ? '<span class="lib-status bad">Paused after reports</span>' : ''}${!c.held && c.reports ? `<span class="lib-status wait">${c.reports} report${c.reports === 1 ? '' : 's'}</span>` : ''}
+        ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.held && c.adminOff ? '' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
         <small>${c.kind === 'official' ? 'Official quiz' : `By ${esc(c.by || 'a student')} · topic "${esc(c.topic)}" · ${c.of} questions${c.dropped ? ` (${c.dropped} dropped by the check)` : ''} · made ${when(c.createdAt)}`}
           · ${c.players} players (${c.linkPlayers} from links) · ${c.plays} plays · ${c.shares} shares · ${c.signups} sign-ups${c.lastPlayAt ? ` · last played ${when(c.lastPlayAt)}` : ''}</small></span>
       <span class="lib-actions">
         ${c.kind !== 'official' ? `<button class="btn btn-secondary btn-sm" data-a="qs">Questions</button>` : ''}
         <button class="btn btn-secondary btn-sm" data-a="board">Scoreboard</button>
+        <button class="btn btn-secondary btn-sm" data-a="who">Who shared</button>
+        ${c.reports ? `<button class="btn btn-secondary btn-sm" data-a="reports">Reports (${c.reports})</button>` : ''}
         ${c.kind !== 'official' ? (c.adminOff ? `<button class="btn btn-secondary btn-sm" data-a="on">Allow again</button>` : `<button class="btn btn-secondary btn-sm" data-a="off">Turn off</button>`) : ''}
       </span></div><div class="ch-more" data-for="${esc(c.code)}" style="margin:0 0 12px 12px"></div>`).join('')}`;
   box.querySelectorAll('.lib-row [data-a]').forEach(b => b.addEventListener('click', async () => {
@@ -54,6 +57,31 @@ export async function loadChallengeAdmin(box, { showToast }) {
           catch (e) { showToast(e.message, 'error'); }
         }));
       } catch (e) { more.innerHTML = esc(e.message); }
+      return;
+    }
+    if (b.dataset.a === 'reports') {
+      if (more.dataset.v === 'reports') { more.innerHTML = ''; more.dataset.v = ''; return; }
+      more.innerHTML = 'Loading…'; more.dataset.v = 'reports';
+      const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', other: 'Something else' };
+      try {
+        const r = await workerAction('challengeReports', { code });
+        more.innerHTML = `<ul style="font-size:0.85rem;margin:0">${r.rows.map(x => `<li>${esc(WHY[x.why] || x.why)} · ${when(x.at)}</li>`).join('')}</ul>
+          <p style="font-size:0.8rem;color:var(--color-text-muted)">Three reports from different people pause a challenge. Check the questions, then Turn off, or Allow again if it's fine.</p>`;
+      } catch (e) { more.innerHTML = esc(e.message); }
+      return;
+    }
+    if (b.dataset.a === 'who') {
+      if (more.dataset.v === 'who') { more.innerHTML = ''; more.dataset.v = ''; return; }
+      more.innerHTML = 'Loading…'; more.dataset.v = 'who';
+      try {
+        const r = await workerAction('challengeSharers', { code });
+        const people = p => p.map(x => `${esc(x.name)}${x.member ? ' ✓' : ''} <span style="color:var(--color-text-muted)">${x.score}/${x.of}</span>`).join(', ');
+        more.innerHTML = (!r.list.length ? '<p style="font-size:0.85rem">No one has passed a link on yet.</p>' : `<table style="font-size:0.85rem;border-collapse:collapse">
+          <tr style="color:var(--color-text-muted);text-align:left"><th style="padding:2px 8px">Shared by</th><th style="padding:2px 8px">Shares</th><th style="padding:2px 8px">Played from their link</th><th style="padding:2px 8px">Sign-ups</th></tr>
+          ${r.list.map(x => `<tr style="vertical-align:top"><td style="padding:4px 8px"><strong>${esc(x.name)}</strong>${x.maker ? ' (maker)' : x.member ? ' ✓' : ''}</td><td style="padding:4px 8px">${x.shares}</td>
+            <td style="padding:4px 8px">${x.players.length}${x.players.length ? `<br><small>${people(x.players)}</small>` : ''}${x.earlier ? '<br><small style="color:var(--color-text-muted)">Includes earlier players from the group scoreboard they started</small>' : ''}</td><td style="padding:4px 8px">${x.signups}</td></tr>`).join('')}</table>`)
+          + `<p style="font-size:0.8rem;color:var(--color-text-muted);margin-top:6px">${r.untagged} of ${r.total} players have no sharer: they opened it without a tagged link, or played before 18 Dec when links weren't tagged. ✓ = signed-in student. We can't see who a link was sent to, only who played from it.</p>`;
+      } catch (e) { more.innerHTML = esc(e.message) + ' (Has the updated Worker been deployed?)'; }
       return;
     }
     const off = b.dataset.a === 'off';
