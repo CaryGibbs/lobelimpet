@@ -11,19 +11,22 @@
 // (friends.js). ?league=1 (from the league's "Challenge the league" button or
 // a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261218x';
+import { auth, db } from './firebase-config.js?v=20261219d';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261218x';
-import { readDocument } from './doc-text.js?v=20261218x';
-import { mountCodeBox } from './code-box.js?v=20261218x';
+import { workerAction } from './ai.js?v=20261219d';
+import { readDocument } from './doc-text.js?v=20261219d';
+import { mountCodeBox } from './code-box.js?v=20261219d';
+import { picHtml, picOf } from './pics.js?v=20261219d';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LIVE = /(^|\.)lobelimpet\.com$/.test(location.hostname);
 const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathname.replace(/[^/]*$/, '');
 const linkOf = code => `${SITE}play.html?c=${code}&by=m`;  // by=m: players from the maker's own link
-const IDEAS = ['Capital cities', 'Premier League', '2000s pop music', 'Harry Potter', 'Formula 1', 'World flags', 'The human body', 'Space', 'Disney films', 'Ancient Egypt', 'Olympic Games', 'Famous inventions'];
+const IDEAS = ['Capital cities', 'Premier League', '2000s pop music', 'Harry Potter', 'Formula 1', 'The human body', 'Space', 'Disney films', 'Ancient Egypt', 'Olympic Games', 'Famous inventions'];
+// Topics that get pictures (pics.js): flags, maps, symbols, clocks, charts
+const PIC_IDEAS = ['World flags', 'Countries on the map', 'Country shapes', 'UK road signs', 'Hazard symbols', 'The periodic table', 'Reading charts'];
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'p-toast'; t.textContent = msg; t.setAttribute('role', 'status');
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
@@ -58,7 +61,9 @@ onAuthStateChanged(auth, async user => {
     history.replaceState(null, '', location.pathname);
     try { const d = await workerAction('challengeGet', { code: made }); if (d.ok) { shared({ ...d.challenge, of: d.challenge.questions.length }, { send: toLeague }); loadMine(); return; } } catch (e) { /* fall through to the form */ }
   }
-  form();
+  const pre = new URLSearchParams(location.search).get('topic');
+  form('', pre ? { topic: pre.slice(0, 80) } : {});
+  if (pre) history.replaceState(null, '', location.pathname);
   loadMine();
 });
 
@@ -97,7 +102,9 @@ function form(err = '', keep = {}) {
       <p class="p-small" style="margin:8px 0 0">${audience === 'friends' ? "Quiz your friends on what you're revising, so you both learn it." : audience === 'family' ? 'Quiz your family, or your child on what they\'re learning.' : 'Quiz your class on what you\'ve just taught.'} Comes with Family Plus, with 2 free to try each month.</p>` : `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Topic</label>
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Premier League legends, Taylor Swift albums, capital cities" autocomplete="off">
-      <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>`}
+      <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>
+      <p class="p-small" style="margin:10px 0 4px;font-weight:700;color:var(--p-text)">🖼 With pictures</p>
+      <div class="p-ideas" style="margin-top:0">${PIC_IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>`}
       <div class="p-seg" role="group" aria-label="How hard">${['easy', 'mixed', 'hard'].map(l => `<button type="button" data-l="${l}" class="${l === level ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
       ${isStudentAcc ? `<label class="p-small" style="display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--p-text);font-weight:700;cursor:pointer"><input type="checkbox" id="c-league" ${toLeague ? 'checked' : ''} style="width:18px;height:18px"> 🏆 Send to my friends league too <span style="font-weight:500;color:var(--p-muted)">(until Sunday night)</span></label>` : ''}
       <p class="p-err" id="c-err">${esc(err)}</p>
@@ -105,6 +112,8 @@ function form(err = '', keep = {}) {
       <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science${audience === 'friends' ? '. Not people you know, your school or your class.' : ', or a school topic. Not about real people you know.'}</p>
     </div>
     <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in your revision, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
+    <a class="p-card" href="pictures.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
+      <span style="font-size:2rem">🗺️</span><span><b>Picture rounds</b><span class="p-small" style="display:block">Flags, maps, road signs and symbols, ready to play. As many rounds as you like, and today's Picture Dip.</span></span></a>
     ${xmasOn() ? `<a class="p-card" href="christmas-quiz.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
       <span style="font-size:2rem">🎄</span><span><b>The Christmas Quiz</b><span class="p-small" style="display:block">${audience === 'class' ? 'A ready-made end-of-term quiz for your class.' : audience === 'friends' ? 'Play it, then challenge your friends.' : 'Ready-made for the family: play it, then send it round.'}</span></span></a>` : ''}
     <div id="c-mine"></div>`;
@@ -162,11 +171,11 @@ function plusNote() {
 function review() {
   const qs = draft.questions;
   app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Check your questions</p><h1>Happy with these?</h1>
-      <p class="p-muted">Take out any you don't like, then publish. The right answers are in green.</p></div>
+      <p class="p-muted">Take out any you don't like, then publish. The right answers are in green${qs.some(q => picOf(q)) ? ', and check each picture matches its question' : ''}.</p></div>
     <div class="p-card">
       <label class="p-small" for="c-title" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Title</label>
       <input class="p-input" id="c-title" maxlength="50" value="${esc(draft.title)}">
-      <ol class="p-qlist">${qs.map((q, k) => `<li data-k="${k}" class="${removed.has(k) ? 'off' : ''}"><span class="p-qtext">${k + 1}. ${esc(q.q)}<small>✓ ${esc(q.opts[q.a])}</small></span>
+      <ol class="p-qlist">${qs.map((q, k) => `<li data-k="${k}" class="${removed.has(k) ? 'off' : ''}"><span class="p-qtext">${k + 1}. ${esc(q.q)}${picHtml(picOf(q)) ? `<span class="p-qflag">${picHtml(picOf(q), { small: true })}<span>Picture: ${esc(q.picText || 'see the play page')}</span></span>` : ''}<small>✓ ${esc(q.opts[q.a])}</small></span>
         <button type="button" class="p-x" data-k="${k}">${removed.has(k) ? 'Put back' : 'Remove'}</button></li>`).join('')}</ol>
       <p class="p-err" id="c-err"></p>
       <div class="p-row" style="margin-top:8px"><button type="button" class="p-btn p-btn-main" id="c-pub">Publish and share</button><button type="button" class="p-btn p-btn-alt" id="c-redo">Start again</button></div>
@@ -189,7 +198,8 @@ function review() {
 
 // ── Share ───────────────────────────────────────────────────
 function shareBits(c) {
-  const url = linkOf(c.code), text = `I made a quiz: ${c.title}. ${c.of || c.questions?.length || 10} questions. Can you beat me?`;
+  const url = linkOf(c.code), pics = (c.questions || []).some(q => q.pic || q.flag);
+  const text = `I made a ${pics ? 'picture quiz' : 'quiz'}: ${c.title}. ${c.of || c.questions?.length || 10} questions. Can you beat me?`;
   return { url, text };
 }
 function shared(c, { send = false } = {}) {
