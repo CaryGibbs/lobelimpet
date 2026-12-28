@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261223g"></script>
-  <script src="emoji-icons.js?v=20261223g"></script>
+  <script src="dev-flag.js?v=20261228a"></script>
+  <script src="emoji-icons.js?v=20261228a"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223g">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223g">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223g">
-  <link rel="manifest" href="manifest.webmanifest?v=20261223g">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261228a">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261228a">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261228a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261228a">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261223g">
-  <script src="icons.js?v=20261223g"></script>
-  <link rel="stylesheet" href="stats.css?v=20261223g">
+  <link rel="stylesheet" href="theme.css?v=20261228a">
+  <script src="icons.js?v=20261228a"></script>
+  <link rel="stylesheet" href="stats.css?v=20261228a">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -395,13 +395,13 @@
       .home-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .home-perk { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-primary-glow); color: var(--color-text); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261223g">
+  <link rel="stylesheet" href="ui.css?v=20261228a">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
 <div id="toast-container"></div>
 <aside id="app-sidebar"></aside>
-<script src="shell-paint.js?v=20261223g"></script>
+<script src="shell-paint.js?v=20261228a"></script>
 <main class="main">
   <header class="topbar">
     <div class="breadcrumb"><span>My Family</span><span class="breadcrumb-sep">›</span><span class="breadcrumb-current" id="crumb-current">Home</span></div>
@@ -564,7 +564,7 @@
       <div id="manage-pauses" style="margin-top:4px"></div>
       <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
         <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
-        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
+        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: a nudge from you, or a reminder at 4:30pm if reviews are waiting or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
       </label>
       </div>
       <div class="form-group plan-edit">
@@ -677,6 +677,11 @@
       <button class="modal-close" onclick="closeModal('modal-notify')" aria-label="Close"><i data-icon="x"></i></button>
     </div>
     <p id="notify-intro" style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);"></p>
+    <div class="nudge-phone" id="notify-phone" hidden>
+      <i data-icon="bell"></i>
+      <div><strong>Want it on their phone too?</strong><span id="notify-phone-text"></span></div>
+      <button type="button" class="btn btn-secondary" id="notify-phone-btn">Allow reminders</button>
+    </div>
     <div class="nudge-presets" id="notify-presets"></div>
     <div class="form-group">
       <label for="notify-message">Or in your own words</label>
@@ -695,6 +700,12 @@
   </div>
 </div>
 <style>
+  .nudge-phone { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 0 0 var(--space-md); padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); font-size: 0.86rem; line-height: 1.4; }
+  .nudge-phone[hidden] { display: none; }
+  .nudge-phone .icon { width: 20px; height: 20px; color: var(--color-primary); flex-shrink: 0; }
+  .nudge-phone > div { flex: 1 1 200px; min-width: 0; }
+  .nudge-phone span { display: block; color: var(--color-text-muted); }
+  .nudge-phone .btn { padding: 7px 14px; font-size: 0.84rem; min-height: 0; }
   .nudge-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-md); }
   .nudge-presets button { border: 1px solid var(--color-border, #d5e0e3); background: var(--color-surface, #fff); color: var(--color-text); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
   .nudge-presets button.on { border-color: var(--color-primary); background: var(--color-primary-glow); font-weight: 600; }
@@ -726,51 +737,51 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261223g';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261223g';
-import { openAddTest } from './add-test.js?v=20261223g';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261223g';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223g';
-import { showPlusUpsell } from './plus.js?v=20261223g';
-import { mountCodeBox } from './code-box.js?v=20261223g';
-import { marksFullThisWeek } from './marks.js?v=20261223g';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261223g';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261223g';
-import { sendStudentSetup } from './mail.js?v=20261223g';
-import { checkPasswordStrength } from './password-check.js?v=20261223g';
-import { getLevelInfo, lastActive, lastActiveText, lastLoginText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261223g';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261223g';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261223g';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261223g';
-import { logEvent } from './log.js?v=20261223g';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261223g';
-import { defaultTheme } from './look-of.js?v=20261223g';
-import { subjectColour, LOOKS, autoLook } from './looks.js?v=20261223g';
-import { LOBEY_LEVELS } from './lobey.js?v=20261223g';
-import { settingChanges, noteFields, ownSettings } from './student-settings.js?v=20261223g';
-import { nextExam } from './plan.js?v=20261223g';
-import { openInviteDialog } from './invite.js?v=20261223g';
-import { fmtTime } from './stats.js?v=20261223g';
-import { writePracticeQuestions, deepDive, fixTopics, fixSummary, perDayText } from './fix-tests.js?v=20261223g';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261223g';
-import { freshenNames } from './fresh-names.js?v=20261223g';
-import { dueEntries, scheduledCount } from './srs.js?v=20261223g';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261223g';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261223g';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261223g';
-import { openPaper } from './paper.js?v=20261223g';
-import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261223g';
-import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261223g';
-import { examKeyOf, recentTests } from './paper-insights-core.js?v=20261223g';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223g';
-import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261223g';
-import { openDeleteAccount } from './account.js?v=20261223g';
-import { openPasswordHelp } from './password-help.js?v=20261223g';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261223g';
-import { workerAction } from './ai.js?v=20261223g';
-import { linksChanged } from './links.js?v=20261223g';
-import { mountCalendar } from './calendar.js?v=20261223g';
-import { mountMyRequests } from './my-requests.js?v=20261223g';
+import { auth, db } from './firebase-config.js?v=20261228a';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261228a';
+import { openAddTest } from './add-test.js?v=20261228a';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261228a';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261228a';
+import { showPlusUpsell } from './plus.js?v=20261228a';
+import { mountCodeBox } from './code-box.js?v=20261228a';
+import { marksFullThisWeek } from './marks.js?v=20261228a';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261228a';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261228a';
+import { sendStudentSetup } from './mail.js?v=20261228a';
+import { checkPasswordStrength } from './password-check.js?v=20261228a';
+import { getLevelInfo, lastActive, lastActiveText, lastLoginText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261228a';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261228a';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261228a';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261228a';
+import { logEvent } from './log.js?v=20261228a';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261228a';
+import { defaultTheme } from './look-of.js?v=20261228a';
+import { subjectColour, LOOKS, autoLook } from './looks.js?v=20261228a';
+import { LOBEY_LEVELS } from './lobey.js?v=20261228a';
+import { settingChanges, noteFields, ownSettings } from './student-settings.js?v=20261228a';
+import { nextExam } from './plan.js?v=20261228a';
+import { openInviteDialog } from './invite.js?v=20261228a';
+import { fmtTime } from './stats.js?v=20261228a';
+import { writePracticeQuestions, deepDive, fixTopics, fixSummary, perDayText } from './fix-tests.js?v=20261228a';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261228a';
+import { freshenNames } from './fresh-names.js?v=20261228a';
+import { dueEntries, scheduledCount } from './srs.js?v=20261228a';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261228a';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261228a';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261228a';
+import { openPaper } from './paper.js?v=20261228a';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261228a';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261228a';
+import { examKeyOf, recentTests } from './paper-insights-core.js?v=20261228a';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261228a';
+import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261228a';
+import { openDeleteAccount } from './account.js?v=20261228a';
+import { openPasswordHelp } from './password-help.js?v=20261228a';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261228a';
+import { workerAction } from './ai.js?v=20261228a';
+import { linksChanged } from './links.js?v=20261228a';
+import { mountCalendar } from './calendar.js?v=20261228a';
+import { mountMyRequests } from './my-requests.js?v=20261228a';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -806,7 +817,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261223g').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261228a').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -882,6 +893,7 @@ window.openManageAt = (uid, where) => {
   window._openManageModal(uid, where === 'exams' ? 'exams' : where);
 };
 let pendingAddExam = false;
+let pendingReminders = false;   // from Send a nudge: show the "Allow reminders" tick box
 /* ── Manage student: tabs, and a check before closing with unsaved changes ── */
 const MTABS = ['packs', 'goals', 'exams', 'account', 'family'];
 let manageDirty = false;
@@ -2221,6 +2233,10 @@ function mountManageInline(uid, section) {
   if (manageFor !== uid) { fillManage(uid, section || 'packs'); manageFor = uid; }
   else if (section) showManageTab(section);
   if (pendingAddExam) { pendingAddExam = false; showManageTab('exams'); setTimeout(() => { document.getElementById('btn-add-exam')?.click(); manageDirty = false; }, 60); }
+  if (pendingReminders) {
+    pendingReminders = false; showManageTab('goals');
+    setTimeout(() => { const cb = document.getElementById('manage-reminders'); cb.closest('label').scrollIntoView({ block: 'center' }); cb.focus({ preventScroll: true }); }, 350);
+  }
 }
 // Cancel on the page: put back what's saved
 window._cancelManage = () => {
@@ -2457,7 +2473,16 @@ window._openNotifyModal = function(uid) {
   const first = (child.name || 'them').split(' ')[0];
   document.getElementById('notify-title').textContent = `Send ${first} a nudge`;
   const phone = child.remindersAllowed === true || child.ageBand === '16+';
-  document.getElementById('notify-intro').textContent = `Pick one or write your own. It shows on ${first}'s Home page next time they open Lobe Limpet${phone ? ', and on their phone if they\'ve turned reminders on (held until after school on weekdays, and never after 9pm)' : ''}. One nudge a day.`;
+  document.getElementById('notify-intro').textContent = `Pick one or write your own. It shows on ${first}'s Home page next time they open Lobe Limpet${phone ? ', and on their phone if they\'ve turned reminders on in their Profile (usually after school on weekdays, and never after 9pm)' : ''}. One nudge a day.`;
+  // Phone reminders not allowed yet: say so, with the way to the tick box
+  document.getElementById('notify-phone').hidden = phone;
+  document.getElementById('notify-phone-text').textContent = `Allow reminders in ${first}'s Settings, then they turn them on in their Profile on their phone.`;
+  document.getElementById('notify-phone-btn').onclick = () => {
+    if (document.getElementById('notify-message').value.trim() && !confirm("Your nudge hasn't been sent. Go to Settings anyway?")) return;
+    window._closeModal('modal-notify');
+    pendingReminders = true;
+    window._openManageModal(uid, 'goals');
+  };
   document.getElementById('notify-message').value = '';
   document.getElementById('notify-preview').style.display = 'none';
   document.getElementById('notify-error').classList.remove('visible');
@@ -2501,7 +2526,7 @@ window._sendNotification = async function() {
     const r = await workerAction('sendNudge', { studentId: uid, message: msg });
     child.notification = { message: msg, from: 'parent', kind: 'nudge', sentAt: Date.now(), read: false };
     document.getElementById('modal-notify').classList.remove('open');
-    showToast(r.delivery === 'phone' ? `Sent to ${first}'s Home page and phone` : r.delivery === 'later' ? `Sent. It's on ${first}'s Home page now, and goes to their phone after school` : `Sent. ${first} will see it next time they open Lobe Limpet`, 'success');
+    showToast(r.delivery === 'phone' ? `Sent to ${first}'s Home page and phone` : r.delivery === 'later' ? `Sent. It's on ${first}'s Home page now, and goes to their phone after school` : `Sent. ${first} will see it next time they open Lobe Limpet${r.noDevice ? ". For their phone too, they need to turn on reminders in their Profile" : ''}`, 'success');
   } catch(e) { showErr('notify-error', e.message); }
   finally { btn.classList.remove('loading'); }
 };
@@ -2559,6 +2584,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261223g"></script>
+<script src="site.js?v=20261228a"></script>
 </body>
 </html>
